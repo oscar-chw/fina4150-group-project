@@ -1,140 +1,220 @@
-"""Exact-fixing GBM pricing for a European arithmetic average-price call."""
+"""Discrete Project 4 knock-outs and a continuous GBM companion control."""
+
 from dataclasses import dataclass
-from math import erfc, exp, fsum, isfinite, log, pi, sqrt
-from random import Random
-from statistics import fmean, stdev
+from math import exp, isfinite, log, pi, sqrt
+from statistics import NormalDist
+
+import numpy as np
 
 
 @dataclass(frozen=True)
 class Contract:
-    s: float = 100
-    k: float = 100
-    r: float = .04
-    q: float = .01
-    sigma: float = .25
-    t: float = 1
-    n: int = 12
+    spot: float = 100.
+    strike: float = 105.
+    maturity: float = .5
+    rate: float = .04
+    dividend: float = .01
+    vol: float = .20
+    skew: float = .35
+    time_slope: float = .0
 
     def __post_init__(self):
-        values = self.s, self.k, self.r, self.q, self.sigma, self.t
-        if not all(isfinite(x) for x in values):
+        values = (self.spot, self.strike, self.maturity, self.rate,
+                  self.dividend, self.vol, self.skew, self.time_slope)
+        if not all(isfinite(value) for value in values):
             raise ValueError("contract parameters must be finite")
-        if min(self.s, self.k, self.t) <= 0 or self.sigma < 0:
-            raise ValueError("spot, strike and maturity must be positive; sigma >= 0")
-        if type(self.n) is not int or self.n < 1:
-            raise ValueError("fixings must be a positive integer")
+        if min(self.spot, self.strike, self.maturity) <= 0 or self.vol < 0:
+            raise ValueError("spot, strike and maturity must be positive; vol >= 0")
 
     @property
-    def times(self):
-        return [self.t * i / self.n for i in range(1, self.n + 1)]
+    def drift(self):
+        return self.rate - self.dividend
 
     @property
-    def discount(self):
-        return exp(-self.r * self.t)
-
-    @property
-    def log_drift(self):
-        return self.r - self.q - self.sigma ** 2 / 2
+    def df(self):
+        return exp(-self.rate * self.maturity)
 
 
-def norm(z):
-    return erfc(-z / sqrt(2)) / 2
+def grid(case, c=Contract()):
+    """Return the base simulation grid and barrier by observation date."""
+    if case not in (1, 2, 3):
+        raise ValueError("case must be 1, 2 or 3")
+    count = 26 if case == 3 else 126
+    fraction = np.arange(1, count + 1) / count
+    if case == 1:
+        ratio = np.where(fraction <= .5, np.inf, 1.15)
+    elif case == 2:
+        ratio = np.where(fraction <= .5, 1.15, 1.25)
+    else:
+        ratio = 1.15 + .10 * fraction
+    # Round decimal barrier levels to give the contractual equality rule consistent units.
+    return c.maturity * fraction, np.round(c.spot * ratio, 12)
 
 
-def lognormal_call(mu, var, strike):
-    """Undiscounted call on X with log(X) ~ Normal(mu, var)."""
-    mean = exp(mu + var / 2)
-    if strike <= 0 or var <= 0:
-        return max(mean - strike, 0)
-    sd = sqrt(var)
-    d2 = (mu - log(strike)) / sd
-    return max(mean * norm(d2 + sd) - strike * norm(d2), 0)
+def survival(start, end, log_barrier, variance):
+    """Bridge survival for a constant upper barrier on a positive-length GBM step."""
+    left = np.maximum(log_barrier - start, 0.)
+    right = np.maximum(log_barrier - end, 0.)
+    return -np.expm1(-2 * left * right / variance)
 
 
-def geometric(c):
-    mu = log(c.s) + c.log_drift * c.t * (c.n + 1) / (2 * c.n)
-    var = c.sigma ** 2 * c.t * (c.n + 1) * (2 * c.n + 1) / (6 * c.n ** 2)
-    return c.discount * lognormal_call(mu, var, c.k)
+def continuous_call(c, barrier):
+    """Reflection formula for an all-life, zero-rebate up-and-out GBM call."""
+    if barrier <= max(c.spot, c.strike):
+        return 0.
+    if c.vol == 0:
+        terminal = c.spot * exp(c.drift * c.maturity)
+        return c.df * max(terminal - c.strike, 0.) if terminal < barrier else 0.
+    upper, lower = log(barrier / c.spot), log(c.strike / c.spot)
+    variance = c.vol ** 2 * c.maturity
+    sd = sqrt(variance)
+    mu = c.drift - c.vol ** 2 / 2
+    normal = NormalDist()
+
+    def truncated_call(mean):
+        prob = normal.cdf((upper - mean) / sd) - normal.cdf((lower - mean) / sd)
+        tilted = (normal.cdf((upper - mean - variance) / sd) -
+                  normal.cdf((lower - mean - variance) / sd))
+        return c.spot * exp(mean + variance / 2) * tilted - c.strike * prob
+
+    mean = mu * c.maturity
+    reflected = exp(2 * mu * upper / c.vol ** 2) * truncated_call(mean + 2 * upper)
+    return c.df * max(truncated_call(mean) - reflected, 0.)
 
 
-def mean_second(c):
-    times = c.times
-    means = [c.s * exp((c.r - c.q) * t) for t in times]
-    m2 = fsum(x * y * exp(c.sigma ** 2 * min(t, u))
-              for t, x in zip(times, means) for u, y in zip(times, means))
-    return fmean(means), m2 / c.n ** 2
+def local_vol(c, t, log_spot):
+    """Illustrative bounded downside skew with the specified ATM scale."""
+    shape = 1. - c.skew * np.tanh(log_spot / .20) + c.time_slope * t / c.maturity
+    return c.vol * np.clip(shape, .40, 1.80)
 
 
-def moment_match(c):
-    mean, second = mean_second(c)
-    var = max(log(second / mean ** 2), 0)
-    return c.discount * lognormal_call(log(mean) - var / 2, var, c.k)
-
-
-def vanilla(c):
-    mu = log(c.s) + c.log_drift * c.t
-    return c.discount * lognormal_call(mu, c.sigma ** 2 * c.t, c.k)
-
-
-def bounds(c):
-    means = [c.s * exp((c.r - c.q) * t) for t in c.times]
-    lower = max(c.discount * max(fmean(means) - c.k, 0), geometric(c))
-    # Each observation-date call contribution is paid at the contract's maturity.
-    upper = c.discount * fmean(lognormal_call(log(c.s) + c.log_drift * t,
-                                             c.sigma ** 2 * t, c.k) for t in c.times)
-    return lower, upper
-
-
-def samples(c, count, rng):
-    dt = c.t / c.n
-    mu, sd = c.log_drift * dt, c.sigma * sqrt(dt)
-    for _ in range(count):
-        value = log(c.s)
-        a, g = 0., 0.
-        for _ in range(c.n):
-            value += mu + sd * rng.gauss(0, 1)
-            a += exp(value)
-            g += value
-        yield (c.discount * max(a / c.n - c.k, 0),
-               c.discount * max(exp(g / c.n) - c.k, 0))
+def payoffs(c, case, subdivisions, count, rng):
+    """Matched constant and local targets and companion values, by shock sign."""
+    times, barriers = grid(case, c)
+    log_barriers = np.log(barriers / c.spot)
+    log_h = log((1.15 if case == 1 else 1.20))
+    dt = c.maturity / len(times)
+    fine_dt = dt / subdivisions
+    sqrt_fine = sqrt(fine_dt)
+    constant = np.zeros((2, count))
+    local = np.zeros_like(constant)
+    probability = np.ones_like(constant)
+    alive_c = np.ones_like(constant, dtype=bool)
+    alive_l = np.ones_like(alive_c)
+    for index, h in enumerate(log_barriers):
+        old = constant.copy()
+        coarse_shock = np.zeros_like(constant)
+        for substep in range(subdivisions):
+            shock = rng.standard_normal(count)
+            signed = np.stack((shock, -shock)) * sqrt_fine
+            coarse_shock += signed
+            t = (index * subdivisions + substep) * fine_dt
+            lv = local_vol(c, t, local)
+            local += (c.drift - .5 * lv ** 2) * fine_dt + lv * signed
+        constant += (c.drift - .5 * c.vol ** 2) * dt + c.vol * coarse_shock
+        alive_c &= constant < h
+        alive_l &= local < h
+        if c.vol:
+            probability *= survival(old, constant, log_h, c.vol ** 2 * dt)
+        else:
+            probability *= constant < log_h
+    payoff_c = c.df * np.maximum(c.spot * np.exp(constant) - c.strike, 0.)
+    payoff_l = c.df * np.maximum(c.spot * np.exp(local) - c.strike, 0.)
+    return payoff_c * alive_c, payoff_l * alive_l, payoff_c * probability
 
 
 def stats(values):
-    price = fmean(values)
-    se = stdev(values) / sqrt(len(values))
-    return {"price": price, "se": se, "ci95": [price - 1.96 * se, price + 1.96 * se]}
+    estimate = float(np.mean(values))
+    se = float(np.std(values, ddof=1) / sqrt(values.size))
+    return dict(price=estimate, se=se, ci95=[estimate - 1.96 * se, estimate + 1.96 * se])
 
 
-def simulate(c, count, pilot, seed):
-    if min(count, pilot) < 2:
-        raise ValueError("use at least two pilot and two evaluation paths")
-    rng = Random(seed)
-    training = list(samples(c, pilot, rng))
-    ex, ey = map(fmean, zip(*training))
-    num = fsum((x - ex) * (y - ey) for x, y in training)
-    den = fsum((y - ey) ** 2 for _, y in training)
-    beta = num / den if den else 0.
-    geo = geometric(c)
-    x, y = map(list, zip(*samples(c, count, rng)))
-    return {"plain": stats(x), "cv": stats([a + beta * (geo - b) for a, b in zip(x, y)]),
-            "geo_mc": stats(y), "beta": beta, "count": count, "pilot": pilot, "seed": seed}
+def fit_beta(values, control):
+    centered = control - control.mean()
+    denom = np.dot(centered, centered)
+    return float(np.dot(values - values.mean(), centered) / denom) if denom else 0.
 
 
-def quad_two(c, cells=8000):
-    """Condition on first fixing; integrate second-fixing call over Z in [-10,10]."""
-    if c.n != 2:
-        raise ValueError("quadrature benchmark requires two fixings")
-    dt = c.t / 2
-    sd = c.sigma * sqrt(dt)
-    mu = log(c.s) + c.log_drift * dt
-    if sd == 0:
-        return c.discount * max((exp(mu) + exp(mu + c.log_drift * dt)) / 2 - c.k, 0)
-    width = 20 / cells
-    terms = []
-    for i in range(cells):
-        z = -10 + (i + .5) * width
-        ls1 = mu + sd * z
-        h = 2 * c.k - exp(ls1)
-        value = lognormal_call(ls1 + c.log_drift * dt, sd ** 2, h)
-        terms.append(value * exp(-z * z / 2))
-    return c.discount * width * fsum(terms) / (2 * sqrt(2 * pi))
+def compare(c, case, count, pilot, seed, subdivisions=2):
+    if count < 4 or count % 2 or pilot < 2 or subdivisions < 1:
+        raise ValueError("even evaluation count >= 4, pilot >= 2, subdivisions >= 1 required")
+    a, b, control = payoffs(c, case, subdivisions, pilot, np.random.default_rng(seed))
+    y_pilot = control[0]
+    betas = [fit_beta(values[0], y_pilot) for values in (a, b)]
+    a, b, control = payoffs(c, case, subdivisions, count, np.random.default_rng(seed + 1))
+    barrier = c.spot * (1.15 if case == 1 else 1.20)
+    mean = continuous_call(c, barrier)
+    y = control[0]
+    model_results = {}
+    for label, values, beta in zip(("constant", "local"), (a, b), betas):
+        pair_avg = (values[0, :count//2] + values[1, :count//2]) / 2
+        model_results[label] = dict(plain=stats(values[0]), antithetic=stats(pair_avg),
+                                    control=stats(values[0] + beta * (mean - y)), beta=beta)
+    gap_beta = betas[1] - betas[0]
+    return dict(models=model_results, count=count, pilot=pilot, seed=seed,
+                subdivisions=subdivisions, case=case, companion_mean=mean,
+                companion_barrier=barrier, companion_mc=stats(y),
+                paired_model_gap=stats(b[0] - a[0] + gap_beta * (mean - y)))
+
+
+def simulate(c, case, model, count, pilot, seed, subdivisions=2):
+    return compare(c, case, count, pilot, seed, subdivisions)["models"][model]
+
+
+def discrete_reference(c, case, order=224):
+    """Gaussian backward quadrature for the assigned discrete payoff in GBM."""
+    times, barriers = grid(case, c)
+    monitored = np.isfinite(barriers)
+    times, barriers = times[monitored], barriers[monitored]
+    if c.vol == 0:
+        spots = c.spot * np.exp(c.drift * times)
+        return c.df * max(float(spots[-1]) - c.strike, 0.) if (spots < barriers).all() else 0.
+    if c.strike >= barriers[-1]:
+        return 0.
+    nodes, weights = np.polynomial.legendre.leggauss(order)
+    mu = c.drift - c.vol ** 2 / 2
+    tail = min(mu * c.maturity, 0.) - 10 * c.vol * sqrt(c.maturity)
+    strike = log(c.strike / c.spot)
+    next_x = next_v = None
+    for index in range(len(times) - 1, -1, -1):
+        right = log(barriers[index] / c.spot)
+        left = max(strike, tail) if next_x is None else tail
+        half = (right - left) / 2
+        x = (left + right) / 2 + half * nodes
+        if next_x is None:
+            value = c.spot * np.exp(x) - c.strike
+        else:
+            step = times[index + 1] - times[index]
+            sd = c.vol * sqrt(step)
+            z = (next_x[None, :] - x[:, None] - mu * step) / sd
+            density = np.exp(-z ** 2 / 2) / (sqrt(2 * pi) * sd)
+            value = density @ next_v
+        next_x, next_v = x, half * weights * value
+    sd = c.vol * sqrt(times[0])
+    z = (next_x - mu * times[0]) / sd
+    return c.df * float((np.exp(-z ** 2 / 2) / (sqrt(2 * pi) * sd)) @ next_v)
+
+
+def local_refinement(c, case, count, seed):
+    """Same Brownian paths for 1, 2 and 4 local-volatility Euler steps per date."""
+    rng = np.random.default_rng(seed)
+    times, barriers = grid(case, c)
+    dt = c.maturity / len(times)
+    fine = dt / 4
+    states = np.zeros((3, count))
+    alive = np.ones((3, count), dtype=bool)
+    for index, barrier in enumerate(np.log(barriers / c.spot)):
+        shock = sqrt(fine) * rng.standard_normal((4, count))
+        for row, steps in enumerate((1, 2, 4)):
+            step = dt / steps
+            stride = 4 // steps
+            for sub in range(steps):
+                lv = local_vol(c, index * dt + sub * step, states[row])
+                increment = shock[sub * stride:(sub + 1) * stride].sum(axis=0)
+                states[row] += (c.drift - lv ** 2 / 2) * step + lv * increment
+        alive &= states < barrier
+    values = c.df * np.maximum(c.spot * np.exp(states) - c.strike, 0.) * alive
+    return {"count": count, "seed": seed, "steps": [1, 2, 4],
+            "values": [stats(value) for value in values],
+            "gap_2_minus_1": stats(values[1] - values[0]),
+            "gap_4_minus_2": stats(values[2] - values[1])}

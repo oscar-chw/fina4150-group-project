@@ -2,103 +2,104 @@
   "nodes": [
     {
       "id": "brief",
-      "title": "Project brief",
+      "title": "Project 4 brief",
       "group": "Course",
-      "refs": [],
-      "summary": "Price an exotic or structured product and explain the implementation. See the Blackboard links in the evidence record."
+      "refs": [
+        "P4"
+      ],
+      "summary": "Price a six-month SPX up-and-out call across three schedules, three estimators and two volatility models."
     },
     {
-      "id": "hedger",
-      "title": "Average-price exposure",
+      "id": "spx",
+      "title": "SPX index",
       "group": "Finance",
       "refs": [
-        "CME",
-        "KV"
+        "P4"
       ],
-      "summary": "For a business exposed to an average purchase price, a call can offset rising average prices. Match schedules, units and basis to the exposure."
-    },
-    {
-      "id": "wti",
-      "title": "WTI average-price analogy",
-      "group": "Finance",
-      "refs": [
-        "CME"
-      ],
-      "summary": "NYMEX uses a calendar-month average of daily futures settlements. Our synthetic dividend-paying equity proxy uses different dates and an entirely different underlying."
-    },
-    {
-      "id": "terms",
-      "title": "Contract specification",
-      "group": "Finance",
-      "refs": [
-        "KV"
-      ],
-      "summary": "European fixed strike, equal fixings from T/n through T, cash at T, no past fixings or exercise choice."
+      "summary": "The assigned underlying is SPX. V1 uses normalized spot 100 and synthetic volatility inputs."
     },
     {
       "id": "payoff",
-      "title": "Arithmetic Asian payoff",
-      "group": "Finance",
+      "title": "Up-and-out payoff",
+      "group": "Contract",
       "refs": [
-        "KV",
-        "BBG"
+        "P4",
+        "BGK"
       ],
-      "summary": "Pay max(A−K,0) once at T; A is the equally weighted mean of observed spot prices."
+      "summary": "Receive the terminal call payoff only if each active close is strictly below the applicable barrier."
     },
     {
-      "id": "paths",
-      "title": "Path dependence",
-      "group": "Finance",
+      "id": "strike",
+      "title": "Strike and maturity",
+      "group": "Contract",
       "refs": [
-        "KV"
+        "P4"
       ],
-      "summary": "Two paths can finish at the same spot and pay differently. Accumulated sum or average is a state variable."
+      "summary": "The strike is 105% of initial spot. Pay at expiry, six months from the trade date."
     },
     {
-      "id": "vanilla",
-      "title": "European terminal call",
-      "group": "Finance",
+      "id": "rebate",
+      "title": "Zero rebate",
+      "group": "Contract",
       "refs": [
-        "BS"
+        "P4"
       ],
-      "summary": "For one fixing at maturity A=S_T; the contract reduces exactly to the Black–Scholes call under GBM."
+      "summary": "A knock-out extinguishes the trade with no replacement payment."
     },
     {
-      "id": "settle",
-      "title": "Settlement and units",
-      "group": "Finance",
+      "id": "discrete",
+      "title": "Discrete observations",
+      "group": "Contract",
       "refs": [
-        "CME"
+        "BGK",
+        "P4"
       ],
-      "summary": "Prices are in currency units per unit of underlying. The synthetic example has no notional multiplier; the NYMEX product does."
+      "summary": "Between-observation touches do not trigger a specified close-only barrier."
     },
     {
-      "id": "basis",
-      "title": "Basis and model risk",
-      "group": "Risk",
+      "id": "case1",
+      "title": "Case 1: late constant barrier",
+      "group": "Contract",
       "refs": [
-        "CME",
-        "GL"
+        "P4"
       ],
-      "summary": "Spot versus futures, fixing terms, transaction costs and volatility choices can dominate numerical error."
+      "summary": "Monitor 115% only in the last three months at daily closes, with 63 active closes on the model grid."
     },
     {
-      "id": "replication",
-      "title": "No-arbitrage and replication",
-      "group": "Math",
+      "id": "case2",
+      "title": "Case 2: step-up barrier",
+      "group": "Contract",
       "refs": [
-        "BS"
+        "P4"
       ],
-      "summary": "A self-financing replicating strategy yields the contingent claim price in the idealized complete model."
+      "summary": "Monitor daily at 115% in the first half and 125% in the second half."
     },
     {
-      "id": "numeraire",
-      "title": "Money-market numeraire",
-      "group": "Math",
+      "id": "case3",
+      "title": "Case 3: rising weekly barrier",
+      "group": "Contract",
       "refs": [
-        "BS"
+        "P4"
       ],
-      "summary": "With constant r, the bank account is exp(rt). Use it for discounting."
+      "summary": "Monitor at 26 weekly closes with barrier ratio 1.15 + 0.10t/T."
+    },
+    {
+      "id": "calendar",
+      "title": "Trade date and observation calendar",
+      "group": "Contract",
+      "refs": [
+        "P4"
+      ],
+      "summary": "The trade date is blank. A dated contract needs the actual expiry, close times, holidays and midpoint rule."
+    },
+    {
+      "id": "touch",
+      "title": "Touch convention",
+      "group": "Contract",
+      "refs": [
+        "BGK"
+      ],
+      "summary": "At an active observation, touching the barrier counts as a knock-out."
     },
     {
       "id": "q",
@@ -107,586 +108,498 @@
       "refs": [
         "BS"
       ],
-      "summary": "Under Q the reinvested discounted stock is a martingale and the ex-dividend stock drift is r−q."
-    },
-    {
-      "id": "brow",
-      "title": "Brownian motion",
-      "group": "Math",
-      "refs": [
-        "GL"
-      ],
-      "summary": "Increments are independent Gaussian with variance equal to their time step; Cov(W_t,W_u)=min(t,u)."
+      "summary": "Use ex-dividend drift r−q under Q. Discount the contingent cashflow at the risk-free rate."
     },
     {
       "id": "ito",
-      "title": "Itô formula",
+      "title": "Itô log transformation",
       "group": "Math",
       "refs": [
-        "BS",
-        "GL"
+        "L5",
+        "BS"
       ],
-      "summary": "Applied to log spot, quadratic variation introduces the −σ²/2 correction in log drift."
+      "summary": "Moving from spot to log spot subtracts half the variance rate from the drift."
     },
     {
       "id": "gbm",
-      "title": "Exact GBM at fixings",
+      "title": "Exact GBM steps",
       "group": "Math",
       "refs": [
-        "BS",
-        "GL"
+        "L5",
+        "BS"
       ],
-      "summary": "Update log spot using (r−q−σ²/2)Δt+σ√Δt·Z; no Euler error at these contractual dates."
+      "summary": "Gaussian log increments integrate constant-volatility dynamics across each time interval."
     },
     {
-      "id": "joint",
-      "title": "Correlated log spots",
+      "id": "local",
+      "title": "Local volatility",
       "group": "Math",
       "refs": [
-        "GL"
+        "LV",
+        "L7"
       ],
-      "summary": "Prices on one path share Brownian history. Simulating fixings independently would destroy the average's variance."
+      "summary": "Instantaneous volatility depends on the current level and optionally time. V1 has a bounded synthetic downside skew."
     },
     {
-      "id": "discount",
-      "title": "Discounted payoff expectation",
+      "id": "surface",
+      "title": "Call surface and Dupire",
+      "group": "Risk",
+      "refs": [
+        "LV",
+        "L7"
+      ],
+      "summary": "Matching market inputs requires arbitrage-consistent call prices, forward and discount curves, and careful differentiation."
+    },
+    {
+      "id": "euler",
+      "title": "Log Euler",
       "group": "Math",
       "refs": [
-        "BS",
-        "GL"
+        "L5",
+        "LV"
       ],
-      "summary": "Under Q, take the mean of the payoff and discount it from payment at T."
+      "summary": "Freeze local volatility at the start of each substep. With extra substeps, keep contractual monitoring unchanged."
     },
     {
-      "id": "geomavg",
-      "title": "Geometric average",
-      "group": "Math",
+      "id": "risk",
+      "title": "Model and contract risk",
+      "group": "Risk",
       "refs": [
-        "KV",
-        "BBG"
+        "BGK",
+        "LV"
       ],
-      "summary": "The mean of log spots is Gaussian because it is linear in a jointly Gaussian vector."
+      "summary": "Discontinuous payoffs amplify spot and volatility sensitivity near active barriers. Gap, liquidity and operational rules are outside the model."
     },
     {
-      "id": "geometric",
-      "title": "Analytic geometric call",
-      "group": "Method",
-      "refs": [
-        "KV",
-        "BBG"
-      ],
-      "summary": "Integrate a call payoff against a lognormal distribution and discount from T. This is a different payoff and a known control mean."
-    },
-    {
-      "id": "amgm",
-      "title": "Arithmetic–geometric inequality",
-      "group": "Math",
-      "refs": [
-        "BBG"
-      ],
-      "summary": "For positive fixings, A≥G path by path, so the arithmetic call is at least the geometric call."
-    },
-    {
-      "id": "convex",
-      "title": "Convexity / Jensen",
-      "group": "Math",
-      "refs": [
-        "GL"
-      ],
-      "summary": "Call of mean is at most the mean of calls pathwise. Applying Jensen in expectation also gives an arithmetic forward lower bound."
-    },
-    {
-      "id": "bounds",
-      "title": "Valuation controls",
-      "group": "Verification",
+      "id": "plain",
+      "title": "Plain Monte Carlo",
+      "group": "Estimator",
       "refs": [
         "BBG",
-        "GL"
+        "L5"
       ],
-      "summary": "max(Jensen lower, geometric call) ≤ Asian call ≤ equal-weight strip of fixing-date calls paid at T."
+      "summary": "Average independent discounted barrier payoffs and estimate SE from their sample variation."
     },
     {
-      "id": "moments",
-      "title": "Arithmetic first two moments",
-      "group": "Math",
+      "id": "anti",
+      "title": "Antithetic variates",
+      "group": "Estimator",
       "refs": [
-        "TW"
+        "BBG",
+        "L5"
       ],
-      "summary": "Use E[S_i S_j]=E[S_i]E[S_j]exp(σ² min(t_i,t_j)) to capture covariance."
-    },
-    {
-      "id": "moment",
-      "title": "Moment-matched lognormal",
-      "group": "Method",
-      "refs": [
-        "TW"
-      ],
-      "summary": "Match E[A] and E[A²], then price the surrogate. No statistical error bar; mismatch in higher moments creates pricing error."
-    },
-    {
-      "id": "mc",
-      "title": "Plain Monte Carlo",
-      "group": "Method",
-      "refs": [
-        "GL",
-        "BBG"
-      ],
-      "summary": "Sample independent paths and average discounted arithmetic payoffs."
-    },
-    {
-      "id": "clt",
-      "title": "CLT and sample error",
-      "group": "Math",
-      "refs": [
-        "GL"
-      ],
-      "summary": "At large N, standard error is sample standard deviation divided by sqrt(N); near-zero rare-event samples can make this unreliable."
+      "summary": "Pair z with −z and use the pair as one independent unit. Barrier payoffs are nonmonotone."
     },
     {
       "id": "pilot",
       "title": "Independent coefficient pilot",
-      "group": "Method",
+      "group": "Estimator",
       "refs": [
         "BBG"
       ],
-      "summary": "Fit beta on separate pilot paths. Conditional on beta, the evaluation estimator remains unbiased because its control has exactly known mean."
+      "summary": "Freeze a covariance/variance coefficient fitted on a separate pilot; estimate SE on evaluation paths."
     },
     {
       "id": "cv",
-      "title": "Control variate",
-      "group": "Method",
+      "title": "Matched control variate",
+      "group": "Estimator",
       "refs": [
-        "KV",
-        "BBG"
+        "BBG",
+        "GS"
       ],
-      "summary": "Use X+beta·(E[Y]−Y), where X and Y are arithmetic and geometric discounted payoffs evaluated on each identical path."
+      "summary": "Subtract beta times the companion's deviation from its independently known mean."
     },
     {
-      "id": "rho",
-      "title": "Variance reduction",
+      "id": "companion",
+      "title": "Fixed continuous GBM companion",
       "group": "Math",
       "refs": [
-        "BBG"
+        "BGK",
+        "BS"
       ],
-      "summary": "Var(X−βY) is minimized at Cov(X,Y)/Var(Y); at the population optimum the remaining variance is Var(X)(1−ρ²)."
+      "summary": "The control has a constant upper level for the full interval and uses constant-volatility GBM under either target model."
     },
     {
-      "id": "quadrature",
-      "title": "Two-fixing benchmark",
+      "id": "bridge",
+      "title": "Brownian-bridge survival",
+      "group": "Math",
+      "refs": [
+        "BGK",
+        "GS"
+      ],
+      "summary": "Condition on the two endpoints of each constant GBM interval. Multiply the segment survival probabilities for the control."
+    },
+    {
+      "id": "reflection",
+      "title": "Reflection density",
+      "group": "Math",
+      "refs": [
+        "BGK"
+      ],
+      "summary": "The killed diffusion density equals the free normal density minus a drift-tilted reflected density."
+    },
+    {
+      "id": "closed",
+      "title": "Analytic control mean",
       "group": "Verification",
       "refs": [
-        "BS",
-        "GL"
+        "BGK",
+        "BS"
       ],
-      "summary": "Condition on the first fixing. The second-fixing payoff is a scaled lognormal call with transformed strike 2K−S_1; integrate over the first normal."
+      "summary": "Integrate the terminal call against the killed density up to the companion barrier."
     },
     {
-      "id": "pde",
-      "title": "PDE benchmark candidate",
-      "group": "Method",
+      "id": "quad",
+      "title": "Discrete backward quadrature",
+      "group": "Verification",
       "refs": [
-        "VEC"
+        "QL",
+        "L5"
       ],
-      "summary": "A separate numerical solver can check the multi-fixing result. Check discrete monitoring and conventions before comparing."
+      "summary": "Integrate Gaussian transitions between active closes with each barrier as an upper integration limit. Check quadrature order."
     },
     {
-      "id": "fixed",
-      "title": "Zero-volatility benchmark",
+      "id": "refine",
+      "title": "Coupled Euler refinement",
+      "group": "Verification",
+      "refs": [
+        "LV",
+        "L5"
+      ],
+      "summary": "Use identical Brownian paths to compare 1, 2 and 4 substeps without changing payoff observation times."
+    },
+    {
+      "id": "clt",
+      "title": "Monte Carlo uncertainty",
+      "group": "Verification",
+      "refs": [
+        "BBG"
+      ],
+      "summary": "Compute SE on independent paths or independent pairs. Sampling intervals exclude model error and time-step error."
+    },
+    {
+      "id": "modelgap",
+      "title": "Paired model comparison",
+      "group": "Verification",
+      "refs": [
+        "LV",
+        "BBG"
+      ],
+      "summary": "Use common shocks and compute uncertainty directly on local minus GBM payoff differences."
+    },
+    {
+      "id": "correction",
+      "title": "BGK continuity correction",
+      "group": "Risk",
+      "refs": [
+        "BGK",
+        "HOW"
+      ],
+      "summary": "An outward exponential shift approximates discrete monitoring in appropriate constant-barrier settings. It is unnecessary for the exact-date GBM target."
+    },
+    {
+      "id": "budget",
+      "title": "Equal payoff count",
+      "group": "Verification",
+      "refs": [
+        "BBG"
+      ],
+      "summary": "Each estimator gets the same number of target evaluations. Pilot and control overhead are additional."
+    },
+    {
+      "id": "stresses",
+      "title": "Volatility stress",
+      "group": "Verification",
+      "refs": [
+        "P4",
+        "LV"
+      ],
+      "summary": "Repeat the experiment at 16%, 20% and 24% volatility scales. With a barrier, greater volatility can reduce survival."
+    },
+    {
+      "id": "limit",
+      "title": "Benchmark invariants",
       "group": "Verification",
       "refs": [
         "BS"
       ],
-      "summary": "With sigma zero, spot grows deterministically at r−q; discount the resulting contract payoff."
+      "summary": "At zero volatility paths are deterministic. With zero local skew and time slope the local model becomes GBM."
     },
     {
-      "id": "conv",
-      "title": "Convergence experiment",
-      "group": "Verification",
-      "refs": [
-        "GL"
-      ],
-      "summary": "Use nested evaluation prefixes and fixed pilot to show standard errors against size; the points are dependent and do not establish CI coverage."
-    },
-    {
-      "id": "stress",
-      "title": "Stress grid",
-      "group": "Verification",
-      "refs": [
-        "GL",
-        "TW"
-      ],
-      "summary": "Compare strike, volatility and frequency on 60 synthetic scenarios. A varying number of fixings changes the economic contract."
-    },
-    {
-      "id": "approxbias",
-      "title": "Approximation stress",
-      "group": "Risk",
-      "refs": [
-        "TW"
-      ],
-      "summary": "Higher moment differences can matter in the tail. Compare surrogate with reduced-variance estimates across the grid."
-    },
-    {
-      "id": "error",
-      "title": "Error budget",
-      "group": "Risk",
-      "refs": [
-        "GL",
-        "VEC"
-      ],
-      "summary": "Separate Monte Carlo sampling noise, quadrature error, surrogate bias, pricing-model risk and contract mismatch."
-    },
-    {
-      "id": "smile",
-      "title": "Smile and stochastic volatility",
-      "group": "Risk",
-      "refs": [
-        "VEC"
-      ],
-      "summary": "The GBM experiment assumes constant volatility; marginal smile calibration alone does not establish joint path dynamics. Extension only."
-    },
-    {
-      "id": "greeks",
-      "title": "Hedge sensitivities",
-      "group": "Risk",
-      "refs": [
-        "BS",
-        "GL"
-      ],
-      "summary": "A pathwise delta or bumped plug-in with common random numbers can support hedging; require independent tests before adding it."
-    },
-    {
-      "id": "calendar",
-      "title": "Fixing schedule and past data",
-      "group": "Finance",
-      "refs": [
-        "CME",
-        "KV"
-      ],
-      "summary": "A real trade needs a holiday calendar, disruption rules and already observed fixings. This demonstration starts before the first fixing."
-    },
-    {
-      "id": "tail",
-      "title": "Rare payoff caveat",
-      "group": "Risk",
-      "refs": [
-        "GL"
-      ],
-      "summary": "A pilot with no positive geometric payoffs cannot estimate beta; a zero estimated error may mean insufficient tail sampling."
-    },
-    {
-      "id": "deliver",
-      "title": "Deadline package",
+      "id": "delivery",
+      "title": "Submission package",
       "group": "Course",
-      "refs": [],
-      "summary": "One group representative uploads editable PowerPoint, team video and reproducible code. The rehearsal cut is for review."
+      "refs": [
+        "P4"
+      ],
+      "summary": "Present schedules, model equations, all price tables, uncertainty, workflow, source code and recorded explanation."
     }
   ],
   "edges": [
     [
       "brief",
-      "requires",
-      "deliver"
+      "assigns",
+      "spx"
     ],
     [
       "brief",
-      "scopes",
-      "terms"
-    ],
-    [
-      "hedger",
-      "motivates",
-      "payoff"
-    ],
-    [
-      "wti",
-      "illustrates",
-      "hedger"
-    ],
-    [
-      "wti",
-      "differs in",
-      "basis"
-    ],
-    [
-      "wti",
       "specifies",
-      "settle"
-    ],
-    [
-      "terms",
-      "defines",
       "payoff"
     ],
     [
-      "terms",
-      "defines",
-      "calendar"
+      "brief",
+      "requires",
+      "delivery"
     ],
     [
       "payoff",
-      "demonstrates",
-      "paths"
+      "uses",
+      "strike"
     ],
     [
       "payoff",
-      "reduces at one fixing to",
-      "vanilla"
+      "incorporates",
+      "rebate"
     ],
     [
       "payoff",
-      "is specified in",
-      "settle"
+      "uses",
+      "discrete"
     ],
     [
-      "paths",
-      "exposes",
-      "basis"
+      "discrete",
+      "applies to",
+      "case1"
     ],
     [
-      "replication",
-      "justifies",
-      "discount"
+      "discrete",
+      "applies to",
+      "case2"
     ],
     [
-      "numeraire",
+      "discrete",
+      "applies to",
+      "case3"
+    ],
+    [
+      "discrete",
+      "uses",
+      "touch"
+    ],
+    [
+      "calendar",
       "determines",
-      "discount"
+      "discrete"
     ],
     [
-      "q",
-      "determines",
-      "gbm"
+      "calendar",
+      "sets",
+      "strike"
     ],
     [
-      "numeraire",
-      "supports",
+      "spx",
+      "requires dated inputs for",
+      "surface"
+    ],
+    [
+      "payoff",
+      "is valued under",
       "q"
     ],
     [
-      "brow",
-      "determines dependence in",
-      "joint"
-    ],
-    [
-      "ito",
-      "derives log update for",
+      "q",
+      "gives drift for",
       "gbm"
     ],
     [
-      "gbm",
-      "builds",
-      "joint"
+      "q",
+      "gives drift for",
+      "local"
     ],
     [
-      "gbm",
-      "generates",
-      "mc"
+      "ito",
+      "derives",
+      "gbm"
     ],
     [
-      "gbm",
-      "reduces at sigma zero to",
-      "fixed"
+      "ito",
+      "derives",
+      "euler"
     ],
     [
-      "joint",
-      "makes Gaussian",
-      "geomavg"
+      "euler",
+      "simulates",
+      "local"
     ],
     [
-      "joint",
+      "local",
+      "can be calibrated with",
+      "surface"
+    ],
+    [
+      "local",
+      "is checked using",
+      "refine"
+    ],
+    [
+      "surface",
+      "affects",
+      "risk"
+    ],
+    [
+      "payoff",
+      "exposes",
+      "risk"
+    ],
+    [
+      "payoff",
+      "is sampled by",
+      "plain"
+    ],
+    [
+      "plain",
+      "is compared with",
+      "anti"
+    ],
+    [
+      "plain",
+      "is compared with",
+      "cv"
+    ],
+    [
+      "anti",
+      "changes the independent unit for",
+      "clt"
+    ],
+    [
+      "cv",
+      "uses",
+      "companion"
+    ],
+    [
+      "cv",
+      "fits coefficient using",
+      "pilot"
+    ],
+    [
+      "companion",
+      "shares shocks with",
+      "gbm"
+    ],
+    [
+      "companion",
+      "uses",
+      "bridge"
+    ],
+    [
+      "bridge",
+      "uses",
+      "reflection"
+    ],
+    [
+      "reflection",
       "determines",
-      "moments"
+      "closed"
     ],
     [
-      "geomavg",
-      "gives analytic mean via",
-      "geometric"
-    ],
-    [
-      "discount",
-      "values",
-      "payoff"
-    ],
-    [
-      "discount",
-      "is estimated by",
-      "mc"
-    ],
-    [
-      "amgm",
-      "supplies lower bound for",
-      "bounds"
-    ],
-    [
-      "convex",
-      "supplies bounds for",
-      "bounds"
-    ],
-    [
-      "geometric",
+      "closed",
       "anchors",
       "cv"
     ],
     [
-      "geometric",
-      "supplies lower bound for",
-      "bounds"
+      "gbm",
+      "is independently checked by",
+      "quad"
     ],
     [
-      "moments",
-      "parameterize",
-      "moment"
+      "discrete",
+      "sets integration limits for",
+      "quad"
     ],
     [
-      "moment",
-      "has potential",
-      "approxbias"
-    ],
-    [
-      "mc",
-      "quantifies precision via",
-      "clt"
-    ],
-    [
-      "pilot",
-      "fits coefficient for",
-      "cv"
-    ],
-    [
-      "cv",
-      "implements",
-      "rho"
-    ],
-    [
-      "cv",
-      "is compared to",
-      "mc"
-    ],
-    [
-      "rho",
-      "is measured in",
-      "conv"
-    ],
-    [
-      "vanilla",
-      "checks",
-      "geometric"
-    ],
-    [
-      "vanilla",
-      "checks",
-      "cv"
-    ],
-    [
-      "fixed",
-      "checks",
-      "mc"
-    ],
-    [
-      "quadrature",
-      "checks",
-      "cv"
-    ],
-    [
-      "quadrature",
-      "checks",
-      "moment"
-    ],
-    [
-      "pde",
-      "can cross-check",
-      "cv"
-    ],
-    [
-      "bounds",
-      "check",
-      "mc"
-    ],
-    [
-      "bounds",
-      "check",
-      "cv"
-    ],
-    [
-      "stress",
-      "examines",
-      "approxbias"
-    ],
-    [
-      "stress",
-      "can expose",
-      "tail"
-    ],
-    [
-      "stress",
-      "varies",
-      "terms"
-    ],
-    [
-      "conv",
-      "diagnoses",
-      "clt"
-    ],
-    [
-      "clt",
-      "contributes to",
-      "error"
-    ],
-    [
-      "tail",
-      "weakens",
-      "clt"
-    ],
-    [
-      "approxbias",
-      "contributes to",
-      "error"
-    ],
-    [
-      "smile",
-      "contributes to",
-      "basis"
-    ],
-    [
-      "basis",
-      "contributes to",
-      "error"
+      "local",
+      "is compared through",
+      "modelgap"
     ],
     [
       "gbm",
-      "is limited by",
-      "smile"
+      "is compared through",
+      "modelgap"
     ],
     [
-      "greeks",
-      "are sensitive to",
-      "smile"
+      "modelgap",
+      "uses",
+      "clt"
     ],
     [
-      "hedger",
-      "needs",
-      "greeks"
+      "plain",
+      "measures",
+      "clt"
     ],
     [
-      "calendar",
-      "defines observations for",
-      "payoff"
+      "cv",
+      "is compared under",
+      "budget"
     ],
     [
-      "deliver",
-      "explains",
-      "error"
+      "anti",
+      "is compared under",
+      "budget"
     ],
     [
-      "deliver",
-      "presents",
-      "stress"
+      "correction",
+      "relates continuous pricing to",
+      "discrete"
     ],
     [
-      "deliver",
-      "presents",
-      "conv"
+      "correction",
+      "has limits near",
+      "touch"
+    ],
+    [
+      "limit",
+      "checks",
+      "gbm"
+    ],
+    [
+      "limit",
+      "checks",
+      "local"
+    ],
+    [
+      "stresses",
+      "varies",
+      "gbm"
+    ],
+    [
+      "stresses",
+      "varies",
+      "local"
+    ],
+    [
+      "risk",
+      "includes",
+      "clt"
+    ],
+    [
+      "delivery",
+      "reports",
+      "stresses"
+    ],
+    [
+      "delivery",
+      "reports",
+      "refine"
+    ],
+    [
+      "delivery",
+      "includes",
+      "modelgap"
+    ],
+    [
+      "delivery",
+      "shows",
+      "quad"
     ]
   ]
 }

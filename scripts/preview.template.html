@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pricing an arithmetic Asian call · FINA4150</title>
+<title>Barrier option pricing · FINA4150 Project 4</title>
 <style>
 :root{color-scheme:light;--ink:#142521;--paper:#f7f6ef;--accent:#9bd8b2;--dark:#123c32;--muted:#4a6359;--line:#cad3c9}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
@@ -25,36 +25,40 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
 #detail{background:#e7efe6;border-top:4px solid #22624f;padding:16px 20px;min-height:240px}
 #detail button{margin:4px 0}#detail ul{padding-left:20px}footer{padding:26px 0;color:var(--muted)}
 @media(max-width:690px){nav{display:block}.metrics{gap:8px}.metrics span{font-size:12px}.graph{grid-template-columns:1fr}#nodes{max-height:220px}.hero{padding-top:28px}}
+
+.schedule{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+.schedule div{background:#dcebe3;padding:12px;border-radius:4px}.schedule strong{display:block}
+.hero h1{max-width:1000px}.table tbody th{font-weight:650}.highlight{font-weight:750;color:#1d6149}
+@media(max-width:560px){.schedule{grid-template-columns:repeat(2,1fr)}}
 </style>
-<header><nav aria-label="Sections"><strong>FINA4150 · GROUP PROJECT</strong><span><a href="#lab">Price lab</a><a href="#graph">Knowledge graph</a><a href="#handoff">Deliverables</a></span></nav>
-<div class="hero"><div class="label">First edition / research rehearsal</div><h1>Pricing an arithmetic Asian call</h1>
-<p>How much does a call on the average of monthly prices cost? Compare three estimates, trace the mathematics, and see what happens when the contract changes.</p>
-<div class="metrics"><div><strong>__BASE__</strong><span>Base price per unit</span></div><div><strong>__RATIO__</strong><span>Smaller estimated standard error</span></div><div><strong>60</strong><span>Precomputed synthetic scenarios</span></div></div></div></header>
+<header><nav aria-label="Sections"><strong>FINA4150 · PROJECT 4</strong><span><a href="#lab">Pricing lab</a><a href="#graph">Knowledge graph</a><a href="#handoff">Deliverables</a></span></nav>
+<div class="hero"><h1>Pricing the assigned SPX barrier call</h1>
+<p>Six months, strike at 105% of spot, and three ways to knock out. Explore how the monitoring schedule, estimator and volatility model change the comparison.</p>
+<div class="metrics"><div><strong>3</strong><span>Assigned barrier schedules</span></div><div><strong>3</strong><span>Monte Carlo estimators</span></div><div><strong>2</strong><span>Volatility models</span></div></div></div></header>
 <main>
-<section id="lab"><div class="label">01 / Scenario lab</div><h2>One contract, three methods</h2>
-<p class="intro">Synthetic spot = 100, maturity = 1 year, rate = 4%, dividend yield = 1%. The base case uses strike 100, 25% volatility and 12 fixings. Select a scenario to compare the same payoff under those inputs.</p>
+<section id="lab"><h2>Compare prices and precision</h2>
+<p class="intro">Spot 100, strike 105, six months, rate 4%, dividend yield 1%. The local volatility has a synthetic downside skew. Prices below are index points per 100 points of initial spot.</p>
 <div class="controls">
-<label>Strike <select id="strike"><option>85</option><option selected>100</option><option>115</option></select></label>
-<label>Volatility <select id="vol"><option value="0.1">10%</option><option value="0.2">20%</option><option selected value="0.25">25%</option><option value="0.4">40%</option><option value="0.6">60%</option></select></label>
-<label>Fixings <select id="fix"><option>1</option><option>4</option><option selected>12</option><option>52</option></select></label>
+<label>Barrier schedule <select id="case"><option value="1">Case 1 · Late constant</option><option value="2">Case 2 · Step-up</option><option value="3">Case 3 · Linear weekly</option></select></label>
+<label>Volatility scale <select id="vol"><option value=".16">16%</option><option selected value=".20">20%</option><option value=".24">24%</option></select></label>
 </div>
-<p id="run" class="note" aria-live="polite"></p><div class="table"><table><thead><tr><th scope="col">Method</th><th scope="col">Price</th><th scope="col">SE</th><th scope="col">Approx. 95% interval</th></tr></thead><tbody id="prices"></tbody></table></div>
-<div class="chart" id="chart"></div><p id="bench" class="note"></p>
-<p class="note">Intervals cover sampling error only. The scenario grid uses shared seeds. A zero observed payoff or zero estimated error can indicate poor tail sampling. Changing the fixing count changes the contract.</p></section>
-<section id="results"><div class="label">02 / Evidence</div><h2>Where the methods agree</h2>
-<div class="table"><table><thead><tr><th scope="col">Evaluation paths</th><th scope="col">Plain estimate / SE</th><th scope="col">Control estimate / SE</th></tr></thead><tbody id="convergence"></tbody></table></div>
-<p class="note">Nested prefixes with the same 2,048 pilot paths. More paths reduce sampling noise; these observations do not test interval coverage.</p>
-<p id="two"></p><p><strong>Largest observed approximation gap in the grid.</strong> __WORST__ (moment estimate minus control estimate; not an exact error).</p>
-<p>In the base case the moment approximation falls above the control estimate's interval. The methods answer the same pricing question, but matching two moments changes the distribution of the average.</p></section>
-<section id="graph"><div class="label">03 / Knowledge graph</div><h2>Trace the price back to the assumptions</h2>
-<p class="intro" id="graphsize"></p>
-<div class="controls"><label>Find a concept <input id="query" type="search" placeholder="e.g. covariance, fixing, PDE"></label><label>Domain <select id="group"><option value="">All domains</option></select></label></div>
+<p id="term" class="highlight"></p>
+<div class="schedule" aria-label="Barrier at each quarter of the contract" id="schedule"></div>
+<p id="run" class="note" aria-live="polite"></p>
+<div class="table"><table><thead><tr><th scope="col">Dynamics</th><th scope="col">Estimator</th><th scope="col">Price</th><th scope="col">SE</th><th scope="col">Approx. 95% interval</th></tr></thead><tbody id="prices"></tbody></table></div>
+<p id="bench"></p><p id="gap"></p><p class="note">The control uses a fixed continuous companion with its own analytic mean. Antithetic SE uses pair averages. The same payoff budget excludes the separate control pilot.</p></section>
+<section id="results"><h2>Discretization check for local volatility</h2>
+<p class="intro">The 20% base scenarios use two Euler substeps per observation-grid interval. A separate experiment coarsens and refines the Euler grid for the same Brownian draws while keeping the observation schedules fixed.</p>
+<div class="table"><table><thead><tr><th>Case</th><th>One substep</th><th>Two substeps</th><th>Four substeps</th><th>Paired difference 4−2</th><th>95% interval</th></tr></thead><tbody id="refinement"></tbody></table></div>
+<p class="note">The refinement experiment uses 32,768 independent paths. Case 3 has the longest interval between observations. Its price moved when the grid was refined.</p></section>
+<section id="graph"><h2>Knowledge graph</h2><p class="intro" id="graphsize"></p>
+<div class="controls"><label>Find a concept <input id="query" type="search" placeholder="e.g. survival, skew, pilot"></label><label>Domain <select id="group"><option value="">All domains</option></select></label></div>
 <div class="graph"><div><p id="matches" class="note" aria-live="polite"></p><div id="nodes"></div></div><article id="detail" aria-live="polite"></article></div></section>
-<section id="handoff"><div class="label">04 / Group review</div><h2>Reproduce it and challenge it</h2>
-<p><a href="deliverables/FINA4150-v1.pptx">Editable PowerPoint</a> · <a href="deliverables/FINA4150-v1.mp4">Narrated rehearsal</a> · <a href="docs/research.md">Derivations</a> · <a href="docs/project-plan.md">Group plan</a> · <a href="graph.json">Graph JSON</a></p>
-<p>One representative submits PowerPoint, video and code by 11 December 2026 at 23:59 (UTC+8). <a href="https://blackboard.cuhk.edu.hk/ultra/courses/_267455_1/assessment/_7513252_1/overview?courseId=_267455_1">Official Blackboard assignment</a>.</p>
+<section id="handoff"><h2>Project files</h2>
+<p><a href="deliverables/FINA4150-project4-v1.pptx">Editable PowerPoint</a> · <a href="deliverables/FINA4150-project4-v1.mp4">Narrated rehearsal</a> · <a href="deliverables/FINA4150-project4-v1-code.zip">Code ZIP</a> · <a href="docs/research.md">Derivations</a> · <a href="docs/project-plan.md">Group plan</a> · <a href="graph.json">Graph JSON</a></p>
+<p>The trade date is blank in the brief. One representative submits the PowerPoint, video and code by 11 December 2026 at 23:59 (UTC+8). <a href="https://blackboard.cuhk.edu.hk/ultra/courses/_267455_1/assessment/_7513252_1/overview?courseId=_267455_1">Blackboard submission</a>.</p>
 <ul id="references"></ul></section></main>
-<footer>Academic model comparison · Synthetic contract · Prices in currency units per unit of underlying</footer>
+<footer>Model comparison with illustrative market inputs · FINA4150 Project 4</footer>
 <script id="payload" type="application/json">__DATA__</script>
 <script>
 'use strict';
@@ -62,36 +66,49 @@ const {study, graph, refs} = JSON.parse(document.querySelector('#payload').textC
 const get = id => document.getElementById(id);
 const f = x => x.toFixed(4);
 const nfmt = x => x.toLocaleString('en-US');
+const interval = stat => '[' + stat.ci95.map(f).join(', ') + ']';
+const labels = {plain:'Plain Monte Carlo',antithetic:'Antithetic variates',control:'Control variate'};
+const terms = [null,'Daily closes in months 4–6 only · 115% barrier',
+  'Daily closes · 115% through month 3, then 125%', 'Weekly closes · 115% to 125% linearly'];
 function row(target, ...values) {
   const r = get(target).insertRow();
   for (const value of values) r.insertCell().textContent = value;
 }
 function price() {
-  const k = +get('strike').value, sigma = +get('vol').value, n = +get('fix').value;
-  const s = k === 100 && sigma === .25 && n === 12 ? study.base :
-    study.grid.find(x => x.contract.k === k && x.contract.sigma === sigma && x.contract.n === n);
-  get('run').textContent = `${nfmt(s.count)} evaluation paths · ${nfmt(s.pilot)} separate pilot paths · β = ${f(s.beta)}`;
-  get('prices').replaceChildren();
-  for (const [label, stat] of [['Plain Monte Carlo', s.plain], ['Geometric control', s.cv]]) {
-    row('prices', label, f(stat.price), f(stat.se), '[' + stat.ci95.map(f).join(', ') + ']');
+  const caseId = +get('case').value, vol = +get('vol').value;
+  const result = [...study.base,...study.stress].find(x => x.case === caseId && x.vol === vol);
+  get('term').textContent = terms[caseId];
+  get('schedule').replaceChildren();
+  for (const fraction of [.25,.5,.75,1]) {
+    const time = study.contract.maturity * fraction;
+    const level = result.schedule.reduce((level,[t,h]) => t <= time ? h : level,null);
+    const quarter = el('div','');
+    quarter.append(el('strong','Month '+(6*fraction)),el('span',level === null
+      ? 'Inactive' : 'Last close barrier '+level.toFixed(2)+'%'));
+    get('schedule').append(quarter);
   }
-  row('prices', 'Two-moment approximation', f(s.matched), '—', '—');
-  get('bench').textContent = `Analytic geometric: ${f(s.geometric)} · Terminal vanilla: ${f(s.vanilla)} · Arithmetic bounds: [${s.bounds.map(f).join(', ')}]`;
-  const lo = Math.min(s.plain.ci95[0],s.cv.ci95[0],s.matched);
-  const hi = Math.max(s.plain.ci95[1],s.cv.ci95[1],s.matched, lo+.00001);
-  const px = x => 190 + 365*(x-lo)/(hi-lo);
-  const plots = [['Plain MC',s.plain,31],['Control variate',s.cv,62],['Moment match',{price:s.matched,ci95:[s.matched,s.matched]},93]];
-  get('chart').innerHTML = '<svg viewBox="0 0 620 122" role="img" aria-label="Prices and their approximate sampling intervals on a common axis">' +
-      plots.map(([label,stat,y]) => `<text x="7" y="${y+5}" font-size="14" fill="#142521">${label}</text><path d="M${px(stat.ci95[0])} ${y} H${px(stat.ci95[1])}" stroke="#4b7769" stroke-width="3"/><circle cx="${px(stat.price)}" cy="${y}" r="5" fill="#143e32"/></svg>`.replace('</svg>','')).join('') +
-      `<text x="190" y="117" font-size="11">${f(lo)}</text><text x="555" text-anchor="end" y="117" font-size="11">${f(hi)}</text></svg>`;
+  get('run').textContent = `${nfmt(result.count)} payoffs per estimator · ${nfmt(result.pilot)} separate control pilot paths`;
+  get('prices').replaceChildren();
+  for (const [model, values] of Object.entries(result.models)) {
+    for (const [method,label] of Object.entries(labels)) {
+      const stat=values[method];
+      row('prices',model === 'constant' ? 'Constant volatility' : 'Local volatility',
+        label,f(stat.price),f(stat.se),interval(stat));
+    }
+  }
+  get('bench').textContent = 'Constant-volatility reference by backward quadrature: '+f(result.constant_reference)+'.';
+  const gap=result.paired_model_gap;
+  get('gap').textContent = 'Paired model gap (local minus constant): '+f(gap.price)+
+    ' · approx. 95% interval '+interval(gap)+'.';
 }
-for (const i of ['strike','vol','fix']) get(i).addEventListener('change',price);
+for (const id of ['case','vol']) get(id).addEventListener('change',price);
 price();
-for (const c of study.convergence) row('convergence',nfmt(c.count), f(c.plain.price)+' / '+f(c.plain.se),f(c.cv.price)+' / '+f(c.cv.se));
-const t = study.two;
-get('two').textContent = `Two fixing check (45% vol): conditional quadrature ${f(t.quadrature)}; geometric control ${f(t.cv.price)} with interval [${t.cv.ci95.map(f).join(', ')}].`;
+for (const r of study.refinement) {
+  const gap=r.gap_4_minus_2;
+  row('refinement',String(r.case),...r.values.map(s=>f(s.price)),f(gap.price),interval(gap));
+}
 const byid = Object.fromEntries(graph.nodes.map(x => [x.id,x]));
-let selected = 'payoff';
+let selected = 'brief';
 function el(tag, text) {
   const result = document.createElement(tag);
   result.textContent = text;

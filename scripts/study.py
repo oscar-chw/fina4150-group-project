@@ -1,4 +1,5 @@
-"""Generate deterministic research outputs using only the Python standard library."""
+"""Reproduce the Project 4 comparisons and dated input assumptions."""
+import argparse
 import json
 import sys
 from dataclasses import asdict, replace
@@ -6,34 +7,43 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import pricing as p  # noqa: E402
+from pricing import Contract, compare, discrete_reference, grid, local_refinement  # noqa: E402
 
 
-def case(c, count, pilot, seed):
-    x = p.simulate(c, count, pilot, seed)
-    x.update(contract=asdict(c), geometric=p.geometric(c), matched=p.moment_match(c),
-             vanilla=p.vanilla(c), bounds=p.bounds(c))
-    if c.n == 2:
-        x["quadrature"] = p.quad_two(c)
-    return x
+def scenario(c, case, count, pilot, seed):
+    result = compare(c, case, count, pilot, seed)
+    result["vol"] = c.vol
+    result["constant_reference"] = discrete_reference(c, case, 256)
+    dates, barriers = grid(case, c)
+    result["schedule"] = [
+        [float(t), float(h) if h != float("inf") else None]
+        for t, h in zip(dates, barriers)
+    ]
+    return result
 
 
 def main():
-    c = p.Contract()
-    study = {
-        "base": case(c, 65536, 8192, 4150),
-        "convergence": [case(c, size, 2048, 4150) for size in (1024, 4096, 16384, 65536)],
-        "two": case(replace(c, n=2, sigma=.45), 65536, 4096, 4151),
-        "grid": [case(replace(c, k=k, sigma=v, n=n), 8192, 2048, 4150)
-                 for n in (1, 4, 12, 52)
-                 for k in (85, 100, 115)
-                 for v in (.10, .20, .25, .40, .60)],
-    }
-    (ROOT / "results/study.json").write_text(json.dumps(study, indent=2) + "\n")
-    b = study["base"]
-    print(f'Base: {b["plain"]["price"]:.6f} vs {b["cv"]["price"]:.6f}; '
-          f'SE {b["plain"]["se"]:.6f} vs {b["cv"]["se"]:.6f}; '
-          f'moment match {b["matched"]:.6f}')
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--tier", choices=("tiny", "sample", "full"), default="full")
+    args = parser.parse_args()
+    count, pilot = {"tiny": (128, 32), "sample": (4096, 512), "full": (65536, 8192)}[args.tier]
+    default = Contract()
+    base = [scenario(default, case, count, pilot, 4150 + case * 10)
+            for case in (1, 2, 3)]
+    stresses = [scenario(replace(default, vol=vol), case, min(count, 16384),
+                         min(pilot, 2048), 4260 + case * 10)
+                for vol in (.16, .24) for case in (1, 2, 3)]
+    refinement = [dict(case=case, **local_refinement(default, case, count // 2, 5350 + case))
+                  for case in (1, 2, 3)]
+    result = {"contract": asdict(default), "base": base, "stress": stresses,
+              "refinement": refinement}
+    if args.tier == "full":
+        (ROOT / "results/study.json").write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
+    for row in base:
+        print(f'Case {row["case"]}: GBM {row["constant_reference"]:.6f}; '
+              f'control GBM {row["models"]["constant"]["control"]["price"]:.6f}; '
+              f'control local {row["models"]["local"]["control"]["price"]:.6f}; '
+              f'paired gap {row["paired_model_gap"]["price"]:+.6f}')
 
 
 if __name__ == "__main__":

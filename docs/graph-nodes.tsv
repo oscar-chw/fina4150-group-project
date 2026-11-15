@@ -1,41 +1,35 @@
-brief|Project brief|Course||Price an exotic or structured product and explain the implementation. See the Blackboard links in the evidence record.
-hedger|Average-price exposure|Finance|CME,KV|For a business exposed to an average purchase price, a call can offset rising average prices. Match schedules, units and basis to the exposure.
-wti|WTI average-price analogy|Finance|CME|NYMEX uses a calendar-month average of daily futures settlements. Our synthetic dividend-paying equity proxy uses different dates and an entirely different underlying.
-terms|Contract specification|Finance|KV|European fixed strike, equal fixings from T/n through T, cash at T, no past fixings or exercise choice.
-payoff|Arithmetic Asian payoff|Finance|KV,BBG|Pay max(A−K,0) once at T; A is the equally weighted mean of observed spot prices.
-paths|Path dependence|Finance|KV|Two paths can finish at the same spot and pay differently. Accumulated sum or average is a state variable.
-vanilla|European terminal call|Finance|BS|For one fixing at maturity A=S_T; the contract reduces exactly to the Black–Scholes call under GBM.
-settle|Settlement and units|Finance|CME|Prices are in currency units per unit of underlying. The synthetic example has no notional multiplier; the NYMEX product does.
-basis|Basis and model risk|Risk|CME,GL|Spot versus futures, fixing terms, transaction costs and volatility choices can dominate numerical error.
-replication|No-arbitrage and replication|Math|BS|A self-financing replicating strategy yields the contingent claim price in the idealized complete model.
-numeraire|Money-market numeraire|Math|BS|With constant r, the bank account is exp(rt). Use it for discounting.
-q|Risk-neutral measure|Math|BS|Under Q the reinvested discounted stock is a martingale and the ex-dividend stock drift is r−q.
-brow|Brownian motion|Math|GL|Increments are independent Gaussian with variance equal to their time step; Cov(W_t,W_u)=min(t,u).
-ito|Itô formula|Math|BS,GL|Applied to log spot, quadratic variation introduces the −σ²/2 correction in log drift.
-gbm|Exact GBM at fixings|Math|BS,GL|Update log spot using (r−q−σ²/2)Δt+σ√Δt·Z; no Euler error at these contractual dates.
-joint|Correlated log spots|Math|GL|Prices on one path share Brownian history. Simulating fixings independently would destroy the average's variance.
-discount|Discounted payoff expectation|Math|BS,GL|Under Q, take the mean of the payoff and discount it from payment at T.
-geomavg|Geometric average|Math|KV,BBG|The mean of log spots is Gaussian because it is linear in a jointly Gaussian vector.
-geometric|Analytic geometric call|Method|KV,BBG|Integrate a call payoff against a lognormal distribution and discount from T. This is a different payoff and a known control mean.
-amgm|Arithmetic–geometric inequality|Math|BBG|For positive fixings, A≥G path by path, so the arithmetic call is at least the geometric call.
-convex|Convexity / Jensen|Math|GL|Call of mean is at most the mean of calls pathwise. Applying Jensen in expectation also gives an arithmetic forward lower bound.
-bounds|Valuation controls|Verification|BBG,GL|max(Jensen lower, geometric call) ≤ Asian call ≤ equal-weight strip of fixing-date calls paid at T.
-moments|Arithmetic first two moments|Math|TW|Use E[S_i S_j]=E[S_i]E[S_j]exp(σ² min(t_i,t_j)) to capture covariance.
-moment|Moment-matched lognormal|Method|TW|Match E[A] and E[A²], then price the surrogate. No statistical error bar; mismatch in higher moments creates pricing error.
-mc|Plain Monte Carlo|Method|GL,BBG|Sample independent paths and average discounted arithmetic payoffs.
-clt|CLT and sample error|Math|GL|At large N, standard error is sample standard deviation divided by sqrt(N); near-zero rare-event samples can make this unreliable.
-pilot|Independent coefficient pilot|Method|BBG|Fit beta on separate pilot paths. Conditional on beta, the evaluation estimator remains unbiased because its control has exactly known mean.
-cv|Control variate|Method|KV,BBG|Use X+beta·(E[Y]−Y), where X and Y are arithmetic and geometric discounted payoffs evaluated on each identical path.
-rho|Variance reduction|Math|BBG|Var(X−βY) is minimized at Cov(X,Y)/Var(Y); at the population optimum the remaining variance is Var(X)(1−ρ²).
-quadrature|Two-fixing benchmark|Verification|BS,GL|Condition on the first fixing. The second-fixing payoff is a scaled lognormal call with transformed strike 2K−S_1; integrate over the first normal.
-pde|PDE benchmark candidate|Method|VEC|A separate numerical solver can check the multi-fixing result. Check discrete monitoring and conventions before comparing.
-fixed|Zero-volatility benchmark|Verification|BS|With sigma zero, spot grows deterministically at r−q; discount the resulting contract payoff.
-conv|Convergence experiment|Verification|GL|Use nested evaluation prefixes and fixed pilot to show standard errors against size; the points are dependent and do not establish CI coverage.
-stress|Stress grid|Verification|GL,TW|Compare strike, volatility and frequency on 60 synthetic scenarios. A varying number of fixings changes the economic contract.
-approxbias|Approximation stress|Risk|TW|Higher moment differences can matter in the tail. Compare surrogate with reduced-variance estimates across the grid.
-error|Error budget|Risk|GL,VEC|Separate Monte Carlo sampling noise, quadrature error, surrogate bias, pricing-model risk and contract mismatch.
-smile|Smile and stochastic volatility|Risk|VEC|The GBM experiment assumes constant volatility; marginal smile calibration alone does not establish joint path dynamics. Extension only.
-greeks|Hedge sensitivities|Risk|BS,GL|A pathwise delta or bumped plug-in with common random numbers can support hedging; require independent tests before adding it.
-calendar|Fixing schedule and past data|Finance|CME,KV|A real trade needs a holiday calendar, disruption rules and already observed fixings. This demonstration starts before the first fixing.
-tail|Rare payoff caveat|Risk|GL|A pilot with no positive geometric payoffs cannot estimate beta; a zero estimated error may mean insufficient tail sampling.
-deliver|Deadline package|Course||One group representative uploads editable PowerPoint, team video and reproducible code. The rehearsal cut is for review.
+brief|Project 4 brief|Course|P4|Price a six-month SPX up-and-out call across three schedules, three estimators and two volatility models.
+spx|SPX index|Finance|P4|The assigned underlying is SPX. V1 uses normalized spot 100 and synthetic volatility inputs.
+payoff|Up-and-out payoff|Contract|P4,BGK|Receive the terminal call payoff only if each active close is strictly below the applicable barrier.
+strike|Strike and maturity|Contract|P4|The strike is 105% of initial spot. Pay at expiry, six months from the trade date.
+rebate|Zero rebate|Contract|P4|A knock-out extinguishes the trade with no replacement payment.
+discrete|Discrete observations|Contract|BGK,P4|Between-observation touches do not trigger a specified close-only barrier.
+case1|Case 1: late constant barrier|Contract|P4|Monitor 115% only in the last three months at daily closes, with 63 active closes on the model grid.
+case2|Case 2: step-up barrier|Contract|P4|Monitor daily at 115% in the first half and 125% in the second half.
+case3|Case 3: rising weekly barrier|Contract|P4|Monitor at 26 weekly closes with barrier ratio 1.15 + 0.10t/T.
+calendar|Trade date and observation calendar|Contract|P4|The trade date is blank. A dated contract needs the actual expiry, close times, holidays and midpoint rule.
+touch|Touch convention|Contract|BGK|At an active observation, touching the barrier counts as a knock-out.
+q|Risk-neutral measure|Math|BS|Use ex-dividend drift r−q under Q. Discount the contingent cashflow at the risk-free rate.
+ito|Itô log transformation|Math|L5,BS|Moving from spot to log spot subtracts half the variance rate from the drift.
+gbm|Exact GBM steps|Math|L5,BS|Gaussian log increments integrate constant-volatility dynamics across each time interval.
+local|Local volatility|Math|LV,L7|Instantaneous volatility depends on the current level and optionally time. V1 has a bounded synthetic downside skew.
+surface|Call surface and Dupire|Risk|LV,L7|Matching market inputs requires arbitrage-consistent call prices, forward and discount curves, and careful differentiation.
+euler|Log Euler|Math|L5,LV|Freeze local volatility at the start of each substep. With extra substeps, keep contractual monitoring unchanged.
+risk|Model and contract risk|Risk|BGK,LV|Discontinuous payoffs amplify spot and volatility sensitivity near active barriers. Gap, liquidity and operational rules are outside the model.
+plain|Plain Monte Carlo|Estimator|BBG,L5|Average independent discounted barrier payoffs and estimate SE from their sample variation.
+anti|Antithetic variates|Estimator|BBG,L5|Pair z with −z and use the pair as one independent unit. Barrier payoffs are nonmonotone.
+pilot|Independent coefficient pilot|Estimator|BBG|Freeze a covariance/variance coefficient fitted on a separate pilot; estimate SE on evaluation paths.
+cv|Matched control variate|Estimator|BBG,GS|Subtract beta times the companion's deviation from its independently known mean.
+companion|Fixed continuous GBM companion|Math|BGK,BS|The control has a constant upper level for the full interval and uses constant-volatility GBM under either target model.
+bridge|Brownian-bridge survival|Math|BGK,GS|Condition on the two endpoints of each constant GBM interval. Multiply the segment survival probabilities for the control.
+reflection|Reflection density|Math|BGK|The killed diffusion density equals the free normal density minus a drift-tilted reflected density.
+closed|Analytic control mean|Verification|BGK,BS|Integrate the terminal call against the killed density up to the companion barrier.
+quad|Discrete backward quadrature|Verification|QL,L5|Integrate Gaussian transitions between active closes with each barrier as an upper integration limit. Check quadrature order.
+refine|Coupled Euler refinement|Verification|LV,L5|Use identical Brownian paths to compare 1, 2 and 4 substeps without changing payoff observation times.
+clt|Monte Carlo uncertainty|Verification|BBG|Compute SE on independent paths or independent pairs. Sampling intervals exclude model error and time-step error.
+modelgap|Paired model comparison|Verification|LV,BBG|Use common shocks and compute uncertainty directly on local minus GBM payoff differences.
+correction|BGK continuity correction|Risk|BGK,HOW|An outward exponential shift approximates discrete monitoring in appropriate constant-barrier settings. It is unnecessary for the exact-date GBM target.
+budget|Equal payoff count|Verification|BBG|Each estimator gets the same number of target evaluations. Pilot and control overhead are additional.
+stresses|Volatility stress|Verification|P4,LV|Repeat the experiment at 16%, 20% and 24% volatility scales. With a barrier, greater volatility can reduce survival.
+limit|Benchmark invariants|Verification|BS|At zero volatility paths are deterministic. With zero local skew and time slope the local model becomes GBM.
+delivery|Submission package|Course|P4|Present schedules, model equations, all price tables, uncertainty, workflow, source code and recorded explanation.

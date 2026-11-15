@@ -1,61 +1,53 @@
-brief|requires|deliver
-brief|scopes|terms
-hedger|motivates|payoff
-wti|illustrates|hedger
-wti|differs in|basis
-wti|specifies|settle
-terms|defines|payoff
-terms|defines|calendar
-payoff|demonstrates|paths
-payoff|reduces at one fixing to|vanilla
-payoff|is specified in|settle
-paths|exposes|basis
-replication|justifies|discount
-numeraire|determines|discount
-q|determines|gbm
-numeraire|supports|q
-brow|determines dependence in|joint
-ito|derives log update for|gbm
-gbm|builds|joint
-gbm|generates|mc
-gbm|reduces at sigma zero to|fixed
-joint|makes Gaussian|geomavg
-joint|determines|moments
-geomavg|gives analytic mean via|geometric
-discount|values|payoff
-discount|is estimated by|mc
-amgm|supplies lower bound for|bounds
-convex|supplies bounds for|bounds
-geometric|anchors|cv
-geometric|supplies lower bound for|bounds
-moments|parameterize|moment
-moment|has potential|approxbias
-mc|quantifies precision via|clt
-pilot|fits coefficient for|cv
-cv|implements|rho
-cv|is compared to|mc
-rho|is measured in|conv
-vanilla|checks|geometric
-vanilla|checks|cv
-fixed|checks|mc
-quadrature|checks|cv
-quadrature|checks|moment
-pde|can cross-check|cv
-bounds|check|mc
-bounds|check|cv
-stress|examines|approxbias
-stress|can expose|tail
-stress|varies|terms
-conv|diagnoses|clt
-clt|contributes to|error
-tail|weakens|clt
-approxbias|contributes to|error
-smile|contributes to|basis
-basis|contributes to|error
-gbm|is limited by|smile
-greeks|are sensitive to|smile
-hedger|needs|greeks
-calendar|defines observations for|payoff
-deliver|explains|error
-deliver|presents|stress
-deliver|presents|conv
+brief|assigns|spx
+brief|specifies|payoff
+brief|requires|delivery
+payoff|uses|strike
+payoff|incorporates|rebate
+payoff|uses|discrete
+discrete|applies to|case1
+discrete|applies to|case2
+discrete|applies to|case3
+discrete|uses|touch
+calendar|determines|discrete
+calendar|sets|strike
+spx|requires dated inputs for|surface
+payoff|is valued under|q
+q|gives drift for|gbm
+q|gives drift for|local
+ito|derives|gbm
+ito|derives|euler
+euler|simulates|local
+local|can be calibrated with|surface
+local|is checked using|refine
+surface|affects|risk
+payoff|exposes|risk
+payoff|is sampled by|plain
+plain|is compared with|anti
+plain|is compared with|cv
+anti|changes the independent unit for|clt
+cv|uses|companion
+cv|fits coefficient using|pilot
+companion|shares shocks with|gbm
+companion|uses|bridge
+bridge|uses|reflection
+reflection|determines|closed
+closed|anchors|cv
+gbm|is independently checked by|quad
+discrete|sets integration limits for|quad
+local|is compared through|modelgap
+gbm|is compared through|modelgap
+modelgap|uses|clt
+plain|measures|clt
+cv|is compared under|budget
+anti|is compared under|budget
+correction|relates continuous pricing to|discrete
+correction|has limits near|touch
+limit|checks|gbm
+limit|checks|local
+stresses|varies|gbm
+stresses|varies|local
+risk|includes|clt
+delivery|reports|stresses
+delivery|reports|refine
+delivery|includes|modelgap
+delivery|shows|quad

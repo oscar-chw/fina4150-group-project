@@ -20,7 +20,7 @@ for i, line in enumerate(narration, 1):
                    check=True)
 concat = build / "sequence.txt"
 concat.write_text("".join(f"file clip-{i}.mp4\n" for i in range(1, len(narration) + 1)))
-output = "deliverables/FINA4150-v1.mp4"
+output = "deliverables/FINA4150-project4-v1.mp4"
 subprocess.run([ff, "-hide_banner", "-loglevel", "error", "-y",
                 "-f", "concat", "-safe", "1", "-i", str(concat), "-c", "copy",
                 "-movflags", "+faststart", output], check=True)

@@ -1,43 +1,35 @@
-# Pricing an arithmetic Asian call
+# Pricing the three Project 4 SPX barriers
 
-**Research question.** Can we tighten a Monte Carlo price for a path-dependent call by using an analytically priced cousin? How close is a fast moment approximation to the simulation benchmark?
+For each case, the buyer receives max(S(T) − K, 0) if every active observation is below its barrier. If any active close reaches or exceeds the barrier, the trade pays zero. The observation schedule is part of the contract.
 
-**Contract.** We use a synthetic one-year equity-style spot contract: S₀=100, K=100, r=4%, q=1%, volatility σ=25% annualized, 12 equal monthly fixings tᵢ=iT/n, i=1,…,n. No t=0 observation, prior fixings, early exercise or fee. The buyer receives max(A−K,0) at T, where A is the arithmetic average. For example, paths with fixings (80,120) and (110,120) both finish at 120 but pay 0 and 15. An average-price hedge can match an average-priced input exposure. [NYMEX's WTI average-price option](https://www.cmegroup.com/content/dam/cmegroup/rulebook/NYMEX/3/341.pdf) is a real futures-based analogy, not the instrument modeled.
+| Case | Monitoring | Normalized barrier |
+|---|---|---|
+| 1 | Last 63 daily closes of a 126-day model grid | 115 |
+| 2 | All 126 daily closes | 115 on closes 1–63; 125 on closes 64–126 |
+| 3 | 26 weekly closes | 115 + 10t/T at each weekly close |
 
-## From no-arbitrage to a stochastic model
+The [Project 4 PDF](https://blackboard.cuhk.edu.hk/ultra/courses/_267455_1/document/_7223237_1?view=content&state=view) specifies SPX, six months, strike 105% of spot and zero rebate. Our time grid assumes 252 trading days or 52 weeks per model year and includes expiry. We assign the exact midpoint to the first half and put the change immediately after it. The level at time zero is 115 for the linear schedule, whose first weekly observation is slightly higher. Replace the normalized grid with actual closing dates once the blank trade date and observation source are confirmed. Cases 2 and 3 differ in frequency and barrier path, so their price gap cannot isolate either effect.
 
-Under the risk-neutral measure Q and constant rates, the ex-dividend spot follows dS/S = (r−q)dt + σdW. Discounting uses e^(−rT), since settlement takes place at T. The drift is a pricing assumption from the risk-neutral measure, not a forecast. Itô applied to log S has first derivative 1/S and second derivative −1/S², giving:
+## Pricing dynamics
 
-1. d log S = (1/S)dS − (1/2S²) d[S].
-2. d[S] = σ²S²dt.
-3. d log S = (r−q−σ²/2)dt + σdW.
-4. On an interval Δ, add (r−q−σ²/2)Δ + σ√Δ Z to log spot, with independent standard normal Z per interval.
+Under Q and flat continuous r and q, dS/S = (r−q)dt + σ(t,S)dW. With x = log(S/S₀), Itô gives dx = (r−q−σ²/2)dt + σdW. Under constant σ this integrates exactly over a time step with a standard-normal shock. S(t) is recovered as S₀ exp(x). Discount every payoff by exp(−rT). Drift under Q is a no-arbitrage input and the payoff models do not predict actual SPX returns.
 
-These transitions are exact at the fixing times under GBM; there is no Euler step-size approximation. The fixings themselves are contractual. Simulating each fixing independently would incorrectly ignore Cov(Wₜ,Wᵤ)=min(t,u).
+V1 takes S₀=100, K=105, T=0.5, r=4%, q=1%, and σ₀=20% annualized. Its local volatility uses σ(t,S)=σ₀ clip(1−0.35 tanh(x/0.20), 0.4, 1.8). Volatility is higher below initial spot and lower above it. The same reference volatility applies at initial spot in both models. A time slope is available in code and set to zero in v1. This is an illustrative surface; a smile calibration would require an arbitrage-checked SPX call surface as a function of strike and maturity, the matching forward and discount curves, and an explicit data timestamp. [Derman's local-volatility lecture](https://emanuelderman.com/wp-content/uploads/2013/09/smile-lecture7.pdf) derives the connection to forward call prices.
 
-## Geometric control variate
+For local volatility the simulation freezes σ at each substep's start and uses log Euler. Two substeps per base grid interval preserve positivity; only contractual observations can knock out the payoff. A coupled study uses 1, 2 and 4 substeps on the same Brownian paths. The paired differences help separate time-stepping sensitivity from noise. A small measured difference does not establish exact continuous-time local-volatility accuracy.
 
-Let Y=e^(−rT)(G−K)⁺, where G=exp[(1/n)∑log Sᵢ]. Let X=e^(−rT)(A−K)⁺. On a single shared path the two tend to move together. Since log G is Gaussian, we know E[Y] analytically. For equally spaced fixings:
+## Estimators and control
 
-- μG = log S₀ + (r−q−σ²/2) T(n+1)/(2n).
-- vG = (σ²/n²)∑ᵢ∑ⱼ min(tᵢ,tⱼ) = σ²T(n+1)(2n+1)/(6n²).
-- d₂ = (μG−log K)/√vG; d₁=d₂+√vG.
-- E[Y] = e^(−rT)[e^(μG+vG/2)Φ(d₁)−KΦ(d₂)], by completing the square in the Gaussian density for the truncated first moment.
+1. **Plain MC.** On N independent paths evaluate the discounted payoff X and average. The estimated SE is sample SD / √N.
+2. **Antithetics.** Use each normal path Z with its reflection −Z. With N total payoff evaluations, estimate with N/2 independent pair averages and compute the SE from those averages. A barrier payoff can be zero at both very low and very high paths, so the usual monotone-payoff argument for variance reduction may fail.
+3. **Control variate.** Use a zero-rebate, continuously monitored constant-volatility companion with a fixed all-life barrier of 115 for case 1 and 120 for cases 2–3. Simulate its GBM endpoints using the same shocks as the target. For endpoint log-spots x and y below h=log(H/S₀), Brownian-bridge survival over Δ is 1−exp[−2(h−x)(h−y)/(σ²Δ)]. If either endpoint touches or exceeds h, survival is zero. Multiply these probabilities across intervals, then multiply by the discounted companion terminal call payoff. This conditional expectation is Y.
 
-The adjusted sample is X+β(E[Y]−Y). Conditional on a separately fitted β, its expectation is E[X]. Expand the variance as Var(X)−2βCov(X,Y)+β²Var(Y); differentiate to get β*=Cov(X,Y)/Var(Y). If the pilot has zero variance in Y, use β=0. Report sample SE=s/√N and approximate normal 95% intervals on the evaluation paths only. The plain evaluation and adjusted evaluation reuse the same N paths. The adjusted method also pays for a pilot and control payoff, so a variance ratio is neither timing nor an exact efficiency ratio at equal compute. See [Kemna & Vorst](https://www.sciencedirect.com/science/article/pii/0378426690900395) and [Boyle, Broadie & Glasserman §2.3](https://business.columbia.edu/sites/default/files-efs/pubfiles/4336/monte_carlo_methods_security_pricing.pdf).
+Fit β=Cov(X,Y)/Var(Y) on a separate pilot and freeze it. On evaluation paths average X+β(E[Y]−Y). Given the independent pilot β, E[E[Y]−Y]=0. If Var(Y)=0 in the pilot, β=0. The same known companion mean applies to both target models because the companion always follows the constant-volatility GBM. The control adds work and a pilot; error ratios in this study compare equal target evaluation counts and do not measure speed.
 
-## A fast approximation and independent checks
+To get E[Y] independently of the simulation grid, let μ=r−q−σ²/2, h=log(H/S₀), and p_m denote the normal density with mean m and variance σ²T. For x<h, the transition density of the terminal log price conditional on no previous crossing, multiplied by survival probability, is p_(μT)(x)−exp(2μh/σ²)p_(μT+2h)(x). Integrate (S₀eˣ−K) against this density from log(K/S₀) to h and discount. The truncated eˣ moment follows by completing the square. Reflection and Brownian-bridge arguments price the **companion** on its own monitoring convention. [BGK](https://www.columbia.edu/~mnb2/broadie/Assets/bgk_mf.pdf) describe the discrete versus continuous distinction and the asymptotic shift. [Glasserman and Staum](https://pubsonline.informs.org/doi/10.1287/opre.49.6.923.10018) develop conditional Monte Carlo for barriers.
 
-Model A with a lognormal surrogate. If Mᵢ=S₀e^((r−q)tᵢ), then m₁=∑Mᵢ/n and m₂=∑MᵢMⱼe^(σ²min(tᵢ,tⱼ))/n². Set v=log(m₂/m₁²), μ=log(m₁)−v/2. Reuse the truncated-normal call expression. This matches two exact moments, following the [moment approximation family](https://doi.org/10.2307/2331213); it neither matches the full distribution nor measures its own error.
+## Independent checks and results
 
-- **1 fixing:** A=G=S_T, so the analytic expressions and control variate reduce to vanilla Black–Scholes.
-- **Zero volatility:** deterministic growth at r−q gives a direct discounted payoff.
-- **Two fixings:** conditional on S₁, payoff = (S₂−(2K−S₁))⁺/2. Integrate the conditional lognormal call over Z₁ by midpoint quadrature; include the nonpositive transformed strike branch. Check 4,000 versus 8,000 panels. This is independent of the simulation paths, though it shares the normal-call evaluator.
-- **Any n:** AM–GM gives V_A≥V_G. Jensen supplies e^(−rT)(E[A]−K)⁺≤V_A and V_A≤e^(−rT)∑ E[(Sᵢ−K)⁺]/n. Pay all strip terms at T for consistency. A terminal vanilla call is a comparison, not a general bound.
-- **Next independent multi-fixing check:** implement the discrete observation form of [Večeř's PDE](https://www.risk.net/journal-of-computational-finance/2160453/a-new-pde-approach-for-pricing-arithmetic-average-asian-options), or cross-check against an established implementation with the same dates and payoff. Not run in v1.
+For GBM targets, backward Gauss–Legendre quadrature starts at maturity with the positive call payoff up to the final barrier. Between observation dates it integrates against the normal log-return transition density and truncates at each next active barrier. For case 1 the first transition spans the entire inactive period. The calculation excludes a lower tail beyond roughly 10 terminal standard deviations and compares quadrature orders. No simulated path, estimated coefficient or continuous barrier is used. Tests also cover the exact-midpoint convention, deterministic zero volatility, the constant/local coincidence when the local skew is zero, and the reflected control against an independent terminal bridge integral.
 
-## Reading the experiments
-
-The base case compares N=65,536 evaluation paths, with a separate 8,192-path pilot for β. Nested size experiments keep the pilot and seed fixed. The grid uses 8,192 evaluation paths and 2,048 pilot paths per cell across strike 85/100/115, volatility 10/20/25/40/60%, and 1/4/12/52 fixings. These are scenario results under a named model; no market prices, calibration, hedge P&L or significance claims across the 60 cells. The grid shares random seeds, and the convergence points are nested. A narrow interval does not cover model misspecification. Deep OTM simulation can observe too few nonzero controls/payoffs for a meaningful interval.
-
-Results and caveats are rendered in [the standalone preview](../preview.html). See [source notes](evidence.md) and [the group plan](project-plan.md).
+The [preview](../preview.html) and [results JSON](../results/study.json) give all estimates, uncertainty, paired dynamics gaps, and the refinement study. Base simulations use 65,536 evaluation paths per estimator and 8,192 independent pilot paths for the control. Antithetics use 32,768 pairs. Stress cases change σ₀ to 16% and 24%, keeping model assumptions fixed. A model gap measures these two specified dynamics. Changing the SPX inputs or observation conventions can change results, and statistical intervals cover sampling error only.
