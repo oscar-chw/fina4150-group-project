@@ -4,3 +4,9 @@ __pycache__/
 .DS_Store
 node_modules
 handoffs/
+
+*.xlsx
+market.json
+plan/market-study/
+deliverables/market/
+fitted.json

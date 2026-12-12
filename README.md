@@ -1,5 +1,30 @@
 # FINA4150 Project 4 · SPX barrier call
 
+## Market study
+
+Use [the market workflow and requirements checklist](docs/project-plan.md) for the new study. The official deadline is **15 December 2026, 23:59 UTC+8**. One representative submits the deck, team recording and code. Peer evaluations are separate.
+
+The team option chains, the fitted parameters, market results, and presentation containing derived figures stay local. The private course ZIP runs from fitted parameters without needing any quotes. For a full recalibration, place the eleven original workbooks in an ignored directory and use Python 3.12.
+
+```sh
+python -m pip install -r requirements.txt
+python -m unittest discover -s tests -v
+python market.py --audit .build/private-data
+python market.py .build/private-data --tier tiny
+python market.py .build/private-data --tier sample
+python market.py .build/private-data --out .build/market.json
+python market.py --verify .build/market.json
+python scripts/market_bundle.py
+```
+
+The tested environment used NumPy 2.3.5, SciPy 1.18.1 and openpyxl 3.1.5. Each run uses fixed seeds. Slight differences can occur across libraries and processors.
+
+The optional local deck build uses the existing Codex presentation runtime with @oai/artifact-tool, FINA_SLIDES_SKILL, FINA_RUNTIME_PYTHON and RUNTIME_NODE_MODULES set as for the original deck. Run `node scripts/market_deck.mjs` in a fresh output directory from the repository root. The finalizer requires a new destination. The builder also writes detailed cues for the [four-speaker outline](docs/video-outline.md). Run `python scripts/verify_market.py` on the build Mac with Pillow and Arial to compare the exported tables and run the complete extracted ZIP. These authoring dependencies are unnecessary for pricing.
+
+## Archived illustrative study
+
+The original files below use synthetic assumptions and an older rehearsal. Use the separate market package for the team recording.
+
 This first edition prices the assigned six-month European up-and-out SPX call with strike 105% of initial spot, zero rebate and three observation schedules. The trade-date field is blank in the [Project 4 brief](https://blackboard.cuhk.edu.hk/ultra/courses/_267455_1/document/_7223237_1?view=content&state=view), so inputs are illustrative and spot is normalized to 100.
 
 | Case | Barrier schedule | Constant-volatility quadrature | Local-volatility control | Paired model gap |
@@ -19,7 +44,7 @@ Prices are index points per 100 initial spot. The paired gap uses both Monte Car
 
 ## Reproduce
 
-Python 3.10+ and NumPy. Node 20+ is needed only for the preview tests. Create and activate a virtual environment, then run:
+Use Python 3.12 and the dependencies below. Node 20+ is needed only for the preview tests. Create and activate a virtual environment, then run:
 
 ```sh
 python -m pip install -r requirements.txt
@@ -31,6 +56,6 @@ node --test tests/preview.test.cjs
 
 `scripts/study.py --tier tiny` and `--tier sample` run smaller checks without replacing the full results. The deck builder in `scripts/deck.mjs` uses the bundled `@oai/artifact-tool`, `FINA_SLIDES_SKILL`, `FINA_RUNTIME_PYTHON` and `RUNTIME_NODE_MODULES`. The video builder uses macOS `say` and FFmpeg (binary selectable with `FINA_FFMPEG`).
 
-One representative uploads the PowerPoint, video and code by **11 December 2026 at 23:59 UTC+8**. See the [presentation submission](https://blackboard.cuhk.edu.hk/ultra/courses/_267455_1/assessment/_7513252_1/overview?courseId=_267455_1).
+One representative uploads the PowerPoint, video and code by **15 December 2026 at 23:59 UTC+8**. See the [presentation submission](https://blackboard.cuhk.edu.hk/ultra/courses/_267455_1/assessment/_7513252_1/overview?courseId=_267455_1).
 
 The earlier exploratory topic remains available in Git history at `10258d6`.

@@ -14,7 +14,7 @@ The group confirmed its assigned topic on 16 November 2026. Read [Project 4.pdf,
 | Required model comparison | Constant volatility versus local volatility |
 | Presentation | Professional presentation, discussion, code and result tables |
 
-The trade-date field in the PDF is blank. V1 uses a model year, normalized S0=100 and illustrative flat r=4%, q=1%, σ=20%. The local-volatility surface is an explicit synthetic function. Actual SPX prices, dividends, rates, trade date and an implied volatility surface will require a separately dated data set. See [the presentation submission](https://blackboard.cuhk.edu.hk/ultra/courses/_267455_1/assessment/_7513252_1/overview?courseId=_267455_1) for the 11 December 2026 cutoff at 23:59 UTC+8 and the three items one representative uploads.
+The trade-date field in the PDF is blank. V1 uses a model year, normalized S0=100 and illustrative flat r=4%, q=1%, σ=20%. The local-volatility surface is an explicit synthetic function. Actual SPX prices, dividends, rates, trade date and an implied volatility surface will require a separately dated data set. See [the presentation submission](https://blackboard.cuhk.edu.hk/ultra/courses/_267455_1/assessment/_7513252_1/overview?courseId=_267455_1) for the 15 December 2026 cutoff at 23:59 UTC+8 and the three items one representative uploads.
 
 existing: checked Blackboard, the FINA4150 lecture vault (especially L4, L5 and L7), published methods, the QuantLib barrier engine and the repository's existing offline preview and presentation builders. Reused the presentation and preview approach; rebuilt the pricing study for this assignment.
 

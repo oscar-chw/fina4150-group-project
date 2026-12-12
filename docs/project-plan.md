@@ -1,14 +1,37 @@
-# Project 4 group plan
+# Project 4 verification checklist
 
-The first edition implements all three assigned schedules and both models with a complete presentation rehearsal. The group still needs to lock the dated inputs and record its presentation.
+The [presentation assignment](https://blackboard.cuhk.edu.hk/ultra/courses/_267455_1/assessment/_7513252_1/overview?courseId=_267455_1) lists 15 December 2026 at 23:59 UTC+8. One representative submits the PowerPoint, recording and code. Each student handles peer evaluation separately. No presenter assignments have been confirmed.
 
-| Target (UTC+8) | Suggested owner | Deliverable and check |
-|---|---|---|
-| 18 Nov | Contract and data | Confirm trade date, daily/weekly observation rule, expiry close, midpoint convention and SPX spot/forward. Verify the three schedules against the official PDF. |
-| 22 Nov | Volatility and research | Obtain an approved dated SPX surface, rates and dividends. Compare the flat ATM volatility with a smooth local surface and reproduce representative vanilla prices. If data stay unavailable, label the supplied surface illustrative. |
-| 26 Nov | Simulation and verification | Run the archived seed and independent seeds. Check quadrature prices, compare equal payoff budgets, verify local-volatility refinement, and record each estimator's sampling error. |
-| 4 Dec | Presentation | Update the PowerPoint's result tables, check every displayed number, and record the team's own explanation of the three cases and estimator trade-offs. |
-| 8 Dec | All | Run the code from an extracted ZIP, play the recording, review the slides and confirm course submission requirements. |
-| 10 Dec | One representative | Upload PowerPoint, video and code and verify the receipt before the official 11 December 23:59 cutoff. |
+| Requirement | Evidence or remaining action |
+|---|---|
+| Six-month SPX call, strike 105%, zero rebate | See the [brief](https://blackboard.cuhk.edu.hk/ultra/courses/_267455_1/document/_7223237_1?view=content&state=view), grid and payoff functions in pricing.py. A touch at any active close cancels the payoff. |
+| Three schedules | Use 126 equally spaced daily dates or 26 weekly dates. Case 1 checks dates 64–126 at 115%. Case 2 switches after day 63 from 115% to 125%. Case 3 checks 115% + 10% × j/26 for weeks 1–26. These dates approximate the trading calendar. |
+| Data and model | The market run uses team spreadsheets locally. The archived v1 preview, video and study.json remain illustrative. |
+| Six estimator comparisons per case | market.json contains the estimate, standard error and approximate 95% interval for each. Check constant prices by quadrature, local vanilla calls by smile inversion and weekly step error on shared paths. |
+| Recording | Suggested split covers contract, market fit, simulation, then results and limitations. Record in your own voices after review. Do not submit the old rehearsal. |
+| AI use | AI assisted with implementation, numerical checks and presentation drafting. The team should review the work and follow any course disclosure instructions. |
 
-Use [Project 4](https://blackboard.cuhk.edu.hk/ultra/courses/_267455_1/document/_7223237_1?view=content&state=view) for the contract, [the presentation submission](https://blackboard.cuhk.edu.hk/ultra/courses/_267455_1/assessment/_7513252_1/overview?courseId=_267455_1) for packaging and deadline, and [the research notes](research.md) for the pricing conventions.
+## Market study
+
+Use Python 3.12. Extract the market code archive and run these commands in that folder.
+
+```sh
+python -m pip install -r requirements.txt
+python -m unittest discover -s tests -v
+python market.py fitted.json
+python market.py --verify market.json
+```
+
+The private course archive contains fitted parameters and diagnostic summaries. Replaying those parameters reruns the simulations, not the original fit. With access to all 11 original XLSX files, use `python market.py --audit /path/to/chains`, then `python market.py /path/to/chains` to recalibrate. Tiny and sample runs with `--tier tiny` and `--tier sample` print diagnostics without replacing the full output. A full run writes market.json. Keep all workbooks and fitted outputs outside Git.
+
+### From chains to the diffusion
+
+Read expiry and day count from row 3. Take the median of K + C − P for the five same-day strikes closest to parity as a spot proxy. Join positive, uncrossed call and put midpoints by strike. Exclude the chain with no common strikes. Fit C − P = DF × (F − K) by least squares within 10% of spot for each usable term. Interpolate log forward and log discount between 176 and 196 days at 182.5 days. Use constant continuous rates r = −log(DF)/T and q = r − log(F/S)/T. Quotes need not be synchronous. Settlement conventions may differ across expiries.
+
+Invert out-of-the-money midpoints with Black's formula for K/F between 0.85 and 1.20. Fit alternating strikes from the two bracketing terms by unweighted least squares in implied volatility. Reserve the complementary strikes for smile validation only. The parity fit uses both halves. Other expiries check the flat term assumption.
+
+For k = log(K/F), set w = t v(k), with v = σ² [1 + ρφk + √((φk + ρ)² + 1 − ρ²)] / 2. This restricted [SSVI model](https://arxiv.org/abs/1204.0646) holds ATM volatility and smile shape fixed across terms. The Dupire local variance is v / [(1 − kv′/(2v))² − tv′²(1/v + t/4)/4 + tv″/2]. Evaluate k at simulated spot relative to the current forward. The fit extrapolates beyond observed strikes. Short-maturity misfit can affect knockouts.
+
+Compare a constant ATM model with log Euler local volatility. Use two steps per daily interval and eight per week, testing barriers only at observation times. Each method evaluates 65,536 payoffs. Antithetics use 32,768 independent pairs. Controls also use an independent 8,192-path pilot to estimate covariance divided by control variance. The continuously monitored flat-volatility companion has a 115% barrier for Case 1 and 120% for Cases 2 and 3. Bridge survival weights smooth only that companion. Its reflection value supplies the known mean. Compare models with paired control-adjusted differences. Report sampling intervals as mean ± 1.96 standard errors. These omit calibration and time-step uncertainty.
+
+See market.py for the seeds and pricing.py for the reflection formula and 256-node backward quadrature. The verification threshold of four standard errors is a regression diagnostic. The presentation reports observed differences separately.

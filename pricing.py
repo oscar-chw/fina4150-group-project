@@ -47,7 +47,7 @@ def grid(case, c=Contract()):
         ratio = np.where(fraction <= .5, 1.15, 1.25)
     else:
         ratio = 1.15 + .10 * fraction
-    # Round decimal barrier levels to give the contractual equality rule consistent units.
+    # Round barrier levels to make equality consistent in spot units.
     return c.maturity * fraction, np.round(c.spot * ratio, 12)
 
 
@@ -83,7 +83,9 @@ def continuous_call(c, barrier):
 
 
 def local_vol(c, t, log_spot):
-    """Illustrative bounded downside skew with the specified ATM scale."""
+    """Use the fitted diffusion when provided, else the illustrative skew."""
+    if hasattr(c, "sigma"):
+        return c.sigma(t, log_spot)
     shape = 1. - c.skew * np.tanh(log_spot / .20) + c.time_slope * t / c.maturity
     return c.vol * np.clip(shape, .40, 1.80)
 
@@ -126,7 +128,8 @@ def payoffs(c, case, subdivisions, count, rng):
 def stats(values):
     estimate = float(np.mean(values))
     se = float(np.std(values, ddof=1) / sqrt(values.size))
-    return dict(price=estimate, se=se, ci95=[estimate - 1.96 * se, estimate + 1.96 * se])
+    return dict(price=estimate, se=se,
+                ci95=[estimate - 1.96 * se, estimate + 1.96 * se])
 
 
 def fit_beta(values, control):
@@ -137,19 +140,21 @@ def fit_beta(values, control):
 
 def compare(c, case, count, pilot, seed, subdivisions=2):
     if count < 4 or count % 2 or pilot < 2 or subdivisions < 1:
-        raise ValueError("even evaluation count >= 4, pilot >= 2, subdivisions >= 1 required")
+        raise ValueError("need even count >= 4, pilot >= 2, subdivisions >= 1")
     a, b, control = payoffs(c, case, subdivisions, pilot, np.random.default_rng(seed))
     y_pilot = control[0]
     betas = [fit_beta(values[0], y_pilot) for values in (a, b)]
-    a, b, control = payoffs(c, case, subdivisions, count, np.random.default_rng(seed + 1))
+    rng = np.random.default_rng(seed + 1)
+    a, b, control = payoffs(c, case, subdivisions, count, rng)
     barrier = c.spot * (1.15 if case == 1 else 1.20)
     mean = continuous_call(c, barrier)
     y = control[0]
     model_results = {}
-    for label, values, beta in zip(("constant", "local"), (a, b), betas):
+    for label, values, beta in zip(("constant", "local"), (a, b), betas, strict=True):
         pair_avg = (values[0, :count//2] + values[1, :count//2]) / 2
         model_results[label] = dict(plain=stats(values[0]), antithetic=stats(pair_avg),
-                                    control=stats(values[0] + beta * (mean - y)), beta=beta)
+                                    control=stats(values[0] + beta * (mean - y)),
+                                    beta=beta)
     gap_beta = betas[1] - betas[0]
     return dict(models=model_results, count=count, pilot=pilot, seed=seed,
                 subdivisions=subdivisions, case=case, companion_mean=mean,
@@ -168,7 +173,9 @@ def discrete_reference(c, case, order=224):
     times, barriers = times[monitored], barriers[monitored]
     if c.vol == 0:
         spots = c.spot * np.exp(c.drift * times)
-        return c.df * max(float(spots[-1]) - c.strike, 0.) if (spots < barriers).all() else 0.
+        if (spots >= barriers).any():
+            return 0.
+        return c.df * max(float(spots[-1]) - c.strike, 0.)
     if c.strike >= barriers[-1]:
         return 0.
     nodes, weights = np.polynomial.legendre.leggauss(order)
@@ -195,26 +202,30 @@ def discrete_reference(c, case, order=224):
     return c.df * float((np.exp(-z ** 2 / 2) / (sqrt(2 * pi) * sd)) @ next_v)
 
 
-def local_refinement(c, case, count, seed):
-    """Same Brownian paths for 1, 2 and 4 local-volatility Euler steps per date."""
+def local_refinement(c, case, count, seed, steps=(1, 2, 4)):
+    """Same Brownian paths for three nested local-volatility Euler steps per date."""
     rng = np.random.default_rng(seed)
     times, barriers = grid(case, c)
     dt = c.maturity / len(times)
-    fine = dt / 4
+    levels = steps
+    finest = max(levels)
+    if len(levels) != 3 or any(v <= 0 or finest % v for v in levels):
+        raise ValueError("Need three nested positive grids")
+    fine = dt / finest
     states = np.zeros((3, count))
     alive = np.ones((3, count), dtype=bool)
     for index, barrier in enumerate(np.log(barriers / c.spot)):
-        shock = sqrt(fine) * rng.standard_normal((4, count))
-        for row, steps in enumerate((1, 2, 4)):
+        shock = sqrt(fine) * rng.standard_normal((finest, count))
+        for row, steps in enumerate(levels):
             step = dt / steps
-            stride = 4 // steps
+            stride = finest // steps
             for sub in range(steps):
                 lv = local_vol(c, index * dt + sub * step, states[row])
                 increment = shock[sub * stride:(sub + 1) * stride].sum(axis=0)
                 states[row] += (c.drift - lv ** 2 / 2) * step + lv * increment
         alive &= states < barrier
     values = c.df * np.maximum(c.spot * np.exp(states) - c.strike, 0.) * alive
-    return {"count": count, "seed": seed, "steps": [1, 2, 4],
+    return {"count": count, "seed": seed, "steps": list(levels),
             "values": [stats(value) for value in values],
-            "gap_2_minus_1": stats(values[1] - values[0]),
-            "gap_4_minus_2": stats(values[2] - values[1])}
+            f"gap_{levels[1]}_minus_{levels[0]}": stats(values[1] - values[0]),
+            f"gap_{levels[2]}_minus_{levels[1]}": stats(values[2] - values[1])}
