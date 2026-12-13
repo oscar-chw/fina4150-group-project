@@ -13,6 +13,7 @@ with ZipFile(out / "Project4-code.zip", "w", ZIP_DEFLATED) as z:
         "pricing.py",
         "market.py",
         "requirements.txt",
+        "scripts/independent_prices.py",
         "tests/test_market.py",
         "tests/test_pricing.py",
     ):

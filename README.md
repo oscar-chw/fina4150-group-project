@@ -14,6 +14,7 @@ python market.py .build/private-data --tier tiny
 python market.py .build/private-data --tier sample
 python market.py .build/private-data --out .build/market.json
 python market.py --verify .build/market.json
+python scripts/independent_prices.py .build/market.json
 python scripts/market_bundle.py
 ```
 

@@ -9,7 +9,7 @@ The [presentation assignment](https://blackboard.cuhk.edu.hk/ultra/courses/_2674
 | Data and model | The market run uses team spreadsheets locally. The archived v1 preview, video and study.json remain illustrative. |
 | Six estimator comparisons per case | market.json contains the estimate, standard error and approximate 95% interval for each. Check constant prices by quadrature, local vanilla calls by smile inversion and weekly step error on shared paths. |
 | Recording | Suggested split covers contract, market fit, simulation, then results and limitations. Record in your own voices after review. Do not submit the old rehearsal. |
-| AI use | AI assisted with implementation, numerical checks and presentation drafting. The team should review the work and follow any course disclosure instructions. |
+| AI use | OpenAI Codex generated pricing and verification code, analysed the option chains, ran numerical checks and drafted the slides and recording cues. The team should review the work and follow any course disclosure instructions. |
 
 ## Market study
 
@@ -20,6 +20,7 @@ python -m pip install -r requirements.txt
 python -m unittest discover -s tests -v
 python market.py fitted.json
 python market.py --verify market.json
+python scripts/independent_prices.py market.json
 ```
 
 The private course archive contains fitted parameters and diagnostic summaries. Replaying those parameters reruns the simulations, not the original fit. With access to all 11 original XLSX files, use `python market.py --audit /path/to/chains`, then `python market.py /path/to/chains` to recalibrate. Tiny and sample runs with `--tier tiny` and `--tier sample` print diagnostics without replacing the full output. A full run writes market.json. Keep all workbooks and fitted outputs outside Git.
@@ -35,3 +36,12 @@ For k = log(K/F), set w = t v(k), with v = σ² [1 + ρφk + √((φk + ρ)² + 
 Compare a constant ATM model with log Euler local volatility. Use two steps per daily interval and eight per week, testing barriers only at observation times. Each method evaluates 65,536 payoffs. Antithetics use 32,768 independent pairs. Controls also use an independent 8,192-path pilot to estimate covariance divided by control variance. The continuously monitored flat-volatility companion has a 115% barrier for Case 1 and 120% for Cases 2 and 3. Bridge survival weights smooth only that companion. Its reflection value supplies the known mean. Compare models with paired control-adjusted differences. Report sampling intervals as mean ± 1.96 standard errors. These omit calibration and time-step uncertainty.
 
 See market.py for the seeds and pricing.py for the reflection formula and 256-node backward quadrature. The verification threshold of four standard errors is a regression diagnostic. The presentation reports observed differences separately.
+
+
+### Independent price check
+
+Run the last command after the simulation. The finite-difference solver reads fitted parameters and reconstructs all three schedules independently. It works backward on a uniform grid of spot ratios from 0 to 2, uses zero boundary values and discounts once at inception. At each observation it removes the part of each cell above the barrier. Between observations it uses implicit Euler and numerical smile derivatives. It shares the fitted smile assumption with Monte Carlo, so this checks the numerical implementation, not the market assumptions.
+
+The fine grid doubles both space and time resolution. The script flags changes above 0.20 SPX points between grids or against flat-volatility quadrature. For each of the 18 Monte Carlo estimates the tolerance is four sampling standard errors plus 0.20 points for numerical error. These are diagnostic thresholds, not rigorous error bounds.
+
+The four-speaker outline allocates about five minutes. This is a rehearsal target. The brief gives no duration. The team should review the AI-assisted calculations and supply its own recording.

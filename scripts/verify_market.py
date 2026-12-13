@@ -57,6 +57,7 @@ with TemporaryDirectory() as temp, ZipFile(out / "Project4-code.zip") as z:
     assert set(z.namelist()) == {
         "README.md",
         "tests/test_pricing.py",
+        "scripts/independent_prices.py",
         "tests/test_market.py",
         "market.py",
         "pricing.py",
@@ -71,6 +72,7 @@ with TemporaryDirectory() as temp, ZipFile(out / "Project4-code.zip") as z:
         ["-m", "unittest", "discover", "-s", "tests", "-v"],
         ["market.py", "fitted.json"],
         ["market.py", "--verify", "market.json"],
+        ["scripts/independent_prices.py", "market.json"],
     ):
         subprocess.run([sys.executable, *args], cwd=temp, check=True)
     assert (Path(temp) / "market.json").read_bytes() == (

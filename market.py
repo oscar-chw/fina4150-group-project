@@ -3,7 +3,7 @@
 import argparse
 import json
 from dataclasses import dataclass, asdict
-from math import log, exp, sqrt
+from math import log, exp, sqrt, isfinite, isclose
 from statistics import NormalDist
 from scipy.optimize import brentq, least_squares
 from pricing import Contract, compare, discrete_reference, local_refinement, stats
@@ -230,17 +230,35 @@ def verify(r):
     for row in r["rows"]:
         if row["count"] != 65536 or row["pilot"] != 8192:
             raise ValueError("Expected full sample")
+        if set(row["models"]) != {"constant", "local"}:
+            raise ValueError("Both volatility models are required")
         for model in row["models"].values():
             for name in ("plain", "antithetic", "control"):
+                if name not in model:
+                    raise ValueError(f"Missing estimator {name}")
                 item = model[name]
-                if not (0 < item["price"] < c.spot and item["se"] > 0):
+                if not (0 < item["price"] < c.spot and 0 < item["se"] < float("inf")):
                     raise ValueError("Invalid estimate")
         est = row["models"]["constant"]["control"]
-        if abs(est["price"] - row["reference"]) > 4 * est["se"]:
+        gap = row["paired_model_gap"]
+        expected = row["models"]["local"]["control"]["price"] - est["price"]
+        if not isclose(gap["price"], expected, abs_tol=1e-9) or not (
+            isfinite(gap["se"]) and gap["se"] >= 0
+        ):
+            raise ValueError("Inconsistent paired model difference")
+        if (
+            not isfinite(row["reference"])
+            or abs(est["price"] - row["reference"]) > 4 * est["se"]
+        ):
             raise ValueError("Quadrature mismatch")
     if len(r["vanilla"]) != 3 or r["weekly"]["steps"] != [4, 8, 16]:
         raise ValueError("Incomplete convergence checks")
     for v in r["vanilla"]:
+        if (
+            not all(isfinite(v[key]) for key in ("price", "model", "se"))
+            or v["se"] <= 0
+        ):
+            raise ValueError("Invalid vanilla diagnostic")
         if abs(v["price"] - v["model"]) > 4 * v["se"]:
             raise ValueError("Vanilla repricing mismatch")
     print("Three GBM benchmarks and three local vanilla checks within 4 SE")

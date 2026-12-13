@@ -71,3 +71,42 @@ class MarketTests(unittest.TestCase):
                 )
             with self.assertRaisesRegex(ValueError, "matching snapshots"):
                 market.read(market.Path(folder))
+
+    def test_report_validation(self):
+        from copy import deepcopy
+        from dataclasses import asdict
+
+        stat = dict(price=1.0, se=0.1, ci95=[0.804, 1.196])
+        model = dict(plain=stat, antithetic=stat, control=stat)
+        report = dict(
+            contract=asdict(market.Smile(vol=0.15, phi=5)),
+            rows=[
+                dict(
+                    case=i,
+                    count=65536,
+                    pilot=8192,
+                    reference=1.0,
+                    models=dict(constant=model, local=model),
+                    paired_model_gap=dict(price=0.0, se=0.1, ci95=[-0.196, 0.196]),
+                )
+                for i in (1, 2, 3)
+            ],
+            vanilla=[dict(model=1.0, **stat) for _ in range(3)],
+            weekly=dict(steps=[4, 8, 16]),
+        )
+        market.verify(report)
+        for field in ("local", "reference", "gap", "se", "vanilla"):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                bad = deepcopy(report)
+                row = bad["rows"][0]
+                if field == "local":
+                    del row["models"]["local"]
+                elif field == "reference":
+                    row["reference"] = float("nan")
+                elif field == "gap":
+                    row["paired_model_gap"]["price"] = 0.5
+                elif field == "se":
+                    row["models"]["constant"]["plain"]["se"] = float("inf")
+                else:
+                    bad["vanilla"][0]["model"] = float("nan")
+                market.verify(bad)
