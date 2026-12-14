@@ -22,6 +22,10 @@ The tested environment used NumPy 2.3.5, SciPy 1.18.1 and openpyxl 3.1.5. Each r
 
 The optional local deck build uses the existing Codex presentation runtime with @oai/artifact-tool, FINA_SLIDES_SKILL, FINA_RUNTIME_PYTHON and RUNTIME_NODE_MODULES set as for the original deck. Run `node scripts/market_deck.mjs` in a fresh output directory from the repository root. The finalizer requires a new destination. The builder also writes detailed cues for the [four-speaker outline](docs/video-outline.md). Run `python scripts/verify_market.py` on the build Mac with Pillow and Arial to compare the exported tables and run the complete extracted ZIP. These authoring dependencies are unnecessary for pricing.
 
+## Optional curve sensitivity
+
+[Compare ten curve specifications](docs/curve-sensitivity.md) with `python curves.py .build/private-data --prices`. This is an additional robustness check, not a change to the original pricing method. The rates and effective dividend yields come from SPX put–call parity, not from an independently bootstrapped SOFR curve. The curve tests use only synthetic inputs. The workbook-based report stays in the ignored `.build/` folder.
+
 ## Archived illustrative study
 
 The original files below use synthetic assumptions and an older rehearsal. Use the separate market package for the team recording.
