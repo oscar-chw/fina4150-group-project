@@ -41,8 +41,8 @@ elif mode == "project4-model":
 elif mode == "project4-package":
     subprocess.run([sys.executable, "scripts/build.py", "--check"], cwd=ROOT, check=True)
     subprocess.run(["node", "--test", "tests/preview.test.cjs"], cwd=ROOT, check=True)
-    path = ROOT / "deliverables" / "FINA4150-project4-v1"
-    with ZipFile(path.with_suffix(".pptx")) as deck:
+    path = ROOT / "archive" / "FINA4150-project4-v1"
+    with ZipFile(ROOT / "presentation/FINA4150-project4-v1.pptx") as deck:
         assert deck.testzip() is None
         slides = [item for item in deck.namelist()
                   if item.startswith("ppt/slides/slide") and item.endswith(".xml")]
@@ -50,7 +50,8 @@ elif mode == "project4-package":
         assert b'Case 3' in deck.read("ppt/slides/slide2.xml")
     with ZipFile(path.with_name(path.name + "-code.zip")) as code:
         assert code.testzip() is None
-        assert code.read("pricing.py") == (ROOT / "pricing.py").read_bytes()
+        source = "project4/pricing.py" if "project4/pricing.py" in code.namelist() else "pricing.py"
+        assert code.read(source) == (ROOT / "project4/pricing.py").read_bytes()
         assert code.read("results/study.json") == (ROOT / "results/study.json").read_bytes()
     video = path.with_suffix(".mp4")
     with video.open("rb") as stream:

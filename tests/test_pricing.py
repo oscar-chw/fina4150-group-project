@@ -3,7 +3,7 @@ import unittest
 
 import numpy as np
 
-from pricing import Contract, continuous_call, discrete_reference, grid, simulate, survival
+from project4.pricing import Contract, continuous_call, discrete_reference, grid, simulate, survival
 
 
 class BarrierPricingTests(unittest.TestCase):

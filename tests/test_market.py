@@ -3,7 +3,7 @@ from datetime import date
 
 import numpy as np
 
-import market
+from project4 import market
 
 
 class MarketTests(unittest.TestCase):
@@ -47,7 +47,7 @@ class MarketTests(unittest.TestCase):
             market.verify({"rows": []})
 
     def test_refinement_couples_terminal_value_without_skew(self):
-        from pricing import local_refinement
+        from project4.pricing import local_refinement
 
         c = market.Smile(phi=0)
         result = local_refinement(c, 3, 256, 123, (4, 8, 16))

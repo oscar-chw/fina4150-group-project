@@ -8,8 +8,8 @@ from pathlib import Path
 
 import numpy as np
 
-from market import Smile
-from pricing import continuous_call, fit_beta, grid, payoffs, stats
+from project4.market import Smile
+from project4.pricing import continuous_call, fit_beta, grid, payoffs, stats
 from scripts.independent_prices import solve
 
 SHOCKS = {"base": 0.0, "down": -0.01, "up": 0.01}
@@ -255,7 +255,7 @@ if __name__ == "__main__":
     )
     args = parser.parse_args()
     payload = study(json.loads(args.report.read_text()), args.replicate, args.refine)
-    out = Path(__file__).resolve().parent / ".build" / "rho-sensitivity.json"
+    out = Path(__file__).resolve().parents[1] / ".build" / "rho-sensitivity.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(payload, indent=2, allow_nan=False) + "\n")
     if not payload["all_fd_checks"]:

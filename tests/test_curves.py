@@ -3,7 +3,7 @@ from math import exp
 
 import numpy as np
 
-from curves import METHODS, TARGET, curve, diagnostics, factors, nodes
+from project4.curves import METHODS, TARGET, curve, diagnostics, factors, nodes
 
 
 class CurveTests(unittest.TestCase):

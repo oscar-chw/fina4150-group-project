@@ -8,6 +8,6 @@ handoffs/
 *.xlsx
 market.json
 plan/market-study/
-deliverables/market/
+.build/market-deliverables/
 fitted.json
 plan/market-replay/

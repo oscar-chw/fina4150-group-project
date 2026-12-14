@@ -8,7 +8,7 @@ Use the [market workflow](project-plan.md) environment. The code-only tests are 
 
 ```sh
 python -m unittest discover -s tests -p test_curves.py -v
-python curves.py .build/private-data --prices
+python -m project4.curves .build/private-data --prices
 ```
 
 Omit `--prices` to run just the curve comparison. Both commands for the study replace the same local `.build/curve-sensitivity.json`. Keep that file out of Git. Each rate pair is ordered **financing, dividend**. Price matrices have three rows (Cases 1–3) and two columns (constant and local volatility). Prices and changes are in SPX points, not dollars.

@@ -12,7 +12,7 @@ from zipfile import ZipFile
 from PIL import ImageFont
 
 root = Path(__file__).resolve().parents[1]
-out = root / "deliverables/market"
+out = root / ".build/market-deliverables"
 build = root / ".build"
 data = json.loads((build / "market.json").read_text())
 deck = out / "Project4.pptx"

@@ -5,7 +5,7 @@ import { Presentation, PresentationFile } from "@oai/artifact-tool";
 
 const root = process.cwd(),
   build = path.join(root, ".build"),
-  out = path.join(root, "deliverables", "market");
+  out = path.join(root, ".build", "market-deliverables");
 const skill = process.env.FINA_SLIDES_SKILL;
 const { makeSpeakerNotesParagraphs, finalizePresentation } = await import(
   pathToFileURL(path.join(skill, "container_tools/artifact_tool_utils.mjs"))

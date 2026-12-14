@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from pricing import Contract, compare, discrete_reference, grid, local_refinement  # noqa: E402
+from project4.pricing import Contract, compare, discrete_reference, grid, local_refinement  # noqa: E402
 
 
 def scenario(c, case, count, pilot, seed):

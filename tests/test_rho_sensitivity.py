@@ -4,9 +4,9 @@ from math import sqrt
 
 import numpy as np
 
-from market import Smile
-from pricing import compare, payoffs
-from rho_sensitivity import (
+from project4.market import Smile
+from project4.pricing import compare, payoffs
+from project4.rho_sensitivity import (
     additional_paths,
     compare_case,
     paired_refinement,

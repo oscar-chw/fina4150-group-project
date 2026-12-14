@@ -121,7 +121,7 @@ const candidate=path.join(build,"project4-candidate.pptx");
 await (await PresentationFile.exportPptx(d)).save(candidate);
 const nativeTableSlides=[2,5,6,7];
 await finalizePresentation({
-  workspaceDir:root,candidatePath:candidate,finalPath:path.join(root,"deliverables","FINA4150-project4-v1.pptx"),
+  workspaceDir:root,candidatePath:candidate,finalPath:path.join(root,"presentation","FINA4150-project4-v1.pptx"),
   explicitTotalSlideCount:8,requiredNativeTableOwnerSlides:nativeTableSlides,fontPolicy:{basis:"design",families:["Arial"]},
   pythonExecutable:process.env.FINA_RUNTIME_PYTHON,
   integrityValidatorPath:path.join(skill,"container_tools","inspect_presentation_package_integrity.py"),

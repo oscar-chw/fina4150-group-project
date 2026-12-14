@@ -5,13 +5,14 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
 root = Path(__file__).resolve().parents[1]
-out = root / "deliverables/market"
+out = root / ".build/market-deliverables"
 out.mkdir(exist_ok=True, parents=True)
 data = json.loads((root / ".build/market.json").read_text())
 with ZipFile(out / "Project4-code.zip", "w", ZIP_DEFLATED) as z:
     for name in (
-        "pricing.py",
-        "market.py",
+        "project4/__init__.py",
+        "project4/pricing.py",
+        "project4/market.py",
         "requirements.txt",
         "scripts/independent_prices.py",
         "tests/test_market.py",

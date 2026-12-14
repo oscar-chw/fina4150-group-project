@@ -8,7 +8,7 @@ From the repository root, after the [market study](project-plan.md):
 
 ```sh
 python -m unittest discover -s tests -p test_rho_sensitivity.py -v
-python rho_sensitivity.py .build/market.json --replicate --refine
+python -m project4.rho_sensitivity .build/market.json --replicate --refine
 ```
 
 The full report input lets the script check all three unbumped local control prices and standard errors against the original run. A local `fitted.json` from the replay package also works but lacks those stored values. Results replace only `.build/rho-sensitivity.json` and should remain local. The two flags are optional.

@@ -18,12 +18,12 @@ Use Python 3.12. Extract the market code archive and run these commands in that 
 ```sh
 python -m pip install -r requirements.txt
 python -m unittest discover -s tests -v
-python market.py fitted.json
-python market.py --verify market.json
+python -m project4.market fitted.json
+python -m project4.market --verify market.json
 python scripts/independent_prices.py market.json
 ```
 
-The private course archive contains fitted parameters and diagnostic summaries. Replaying those parameters reruns the simulations, not the original fit. With access to all 11 original XLSX files, use `python market.py --audit /path/to/chains`, then `python market.py /path/to/chains` to recalibrate. Tiny and sample runs with `--tier tiny` and `--tier sample` print diagnostics without replacing the full output. A full run writes market.json. Keep all workbooks and fitted outputs outside Git.
+The private course archive contains fitted parameters and diagnostic summaries. Replaying those parameters reruns the simulations, not the original fit. With access to all 11 original XLSX files, use `python -m project4.market --audit /path/to/chains`, then `python -m project4.market /path/to/chains` to recalibrate. Tiny and sample runs with `--tier tiny` and `--tier sample` print diagnostics without replacing the full output. A full run writes market.json. Keep all workbooks and fitted outputs outside Git.
 
 ### From chains to the diffusion
 

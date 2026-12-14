@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 from scipy.interpolate import Akima1DInterpolator, CubicSpline, PchipInterpolator
 
-from market import fit, parity, read
+from project4.market import fit, parity, read
 from scripts.independent_prices import solve
 
 TARGET = 182.5  # ACT/365; half a year
@@ -232,7 +232,7 @@ if __name__ == "__main__":
     )
     args = parser.parse_args()
     payload = study(args.chains, args.prices)
-    output = Path(__file__).resolve().parent / ".build" / "curve-sensitivity.json"
+    output = Path(__file__).resolve().parents[1] / ".build" / "curve-sensitivity.json"
     output.parent.mkdir(exist_ok=True)
     output.write_text(json.dumps(payload, indent=2, allow_nan=False) + "\n")
     print(f"Compared {len(METHODS)} methods; local results: {output}")

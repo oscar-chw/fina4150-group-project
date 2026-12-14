@@ -6,7 +6,7 @@ from dataclasses import dataclass, asdict
 from math import log, exp, sqrt, isfinite, isclose
 from statistics import NormalDist
 from scipy.optimize import brentq, least_squares
-from pricing import Contract, compare, discrete_reference, local_refinement, stats
+from project4.pricing import Contract, compare, discrete_reference, local_refinement, stats
 import re
 from datetime import datetime, timedelta
 from pathlib import Path
