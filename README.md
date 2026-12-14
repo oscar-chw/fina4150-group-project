@@ -4,6 +4,7 @@
 
 | If you want to… | Start here |
 |---|---|
+| See how the team’s workstreams fit together | [Code and workstream map](docs/workstreams.md) |
 | Understand the market-study workflow and submission requirements | [Project plan](docs/project-plan.md) |
 | Inspect the market pricing and independent comparison code | [Market runner](market.py) · [Independent pricing](scripts/independent_prices.py) |
 | Run the public synthetic example | [Interactive preview](preview.html) · [Reproduction commands](#reproduce) |
