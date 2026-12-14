@@ -26,6 +26,10 @@ The optional local deck build uses the existing Codex presentation runtime with 
 
 [Compare ten curve specifications](docs/curve-sensitivity.md) with `python curves.py .build/private-data --prices`. This is an additional robustness check, not a change to the original pricing method. The rates and effective dividend yields come from SPX put–call parity, not from an independently bootstrapped SOFR curve. The curve tests use only synthetic inputs. The workbook-based report stays in the ignored `.build/` folder.
 
+## Optional SSVI skew sensitivity
+
+[Shock SSVI ρ by ±0.01](docs/rho-sensitivity.md) with `python rho_sensitivity.py .build/market.json --replicate --refine`. This leaves the original study unchanged. Paired Monte Carlo standard errors describe uncertainty in the **price changes**; they do not measure how precisely the smile was fitted.
+
 ## Archived illustrative study
 
 The original files below use synthetic assumptions and an older rehearsal. Use the separate market package for the team recording.
