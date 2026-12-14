@@ -1,5 +1,17 @@
 # FINA4150 Project 4 · SPX barrier call
 
+## Repository map
+
+| If you want to… | Start here |
+|---|---|
+| Understand the market-study workflow and submission requirements | [Project plan](docs/project-plan.md) |
+| Inspect the market pricing and independent comparison code | [Market runner](market.py) · [Independent pricing](scripts/independent_prices.py) |
+| Run the public synthetic example | [Interactive preview](preview.html) · [Reproduction commands](#reproduce) |
+| Review the two sensitivity studies | [Curve sensitivity](docs/curve-sensitivity.md) · [SSVI skew sensitivity](docs/rho-sensitivity.md) |
+| Locate the archived example slides, rehearsal and code ZIP | [Archived illustrative study](#archived-illustrative-study) |
+
+Keep the public repository reproducible with synthetic inputs. Store the team’s market inputs, fitted outputs, market-based figures and working presentation in the private course workspace.
+
 ## Market study
 
 Use [the market workflow and requirements checklist](docs/project-plan.md) for the new study. The official deadline is **15 December 2026, 23:59 UTC+8**. One representative submits the deck, team recording and code. Peer evaluations are separate.
